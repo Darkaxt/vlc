@@ -156,7 +156,7 @@ def retain_archive_notices(archive, destination):
     return records
 
 
-def fetch_source(record, directory):
+def fetch_source(record, directory, source=None):
     directory.mkdir(parents=True, exist_ok=True)
     if 'git_revision' in record:
         revision = record['git_revision']
@@ -192,7 +192,7 @@ def fetch_source(record, directory):
             print('SOURCE FETCH ' + json.dumps({'id': record['id'], 'url': record['url']}), flush=True)
             try:
                 debian = re.fullmatch(r'([a-z0-9][a-z0-9+.-]*)=([A-Za-z0-9.+~:-]+)/' + re.escape(urllib.parse.unquote(name)), record['id'])
-                retrieve(record['url'], temporary, debian.groups() if debian else None)
+                retrieve(record['url'], temporary, source or (debian.groups() if debian else None))
             except OSError as error:
                 raise RuntimeError('Source transport failed: ' + record['id'] + ' at '
                                    + record['url'] + ': ' + str(error)) from error
@@ -387,7 +387,8 @@ def dpkg_owner(path):
 
 def collect_archived_debian_source(pin, directory, cache):
     """Retain one exact installed source version absent from current indexes."""
-    descriptor = fetch_source(dict(pin['descriptor']), cache)
+    identity = (pin['source_package'], pin['version'])
+    descriptor = fetch_source(dict(pin['descriptor']), cache, identity)
     text = descriptor.read_text()
     if not re.search(r'^Source: ' + re.escape(pin['source_package']) + r'$', text, re.M) or not re.search(
             r'^Version: ' + re.escape(pin['version']) + r'$', text, re.M):
@@ -408,7 +409,7 @@ def collect_archived_debian_source(pin, directory, cache):
         url = urllib.parse.urlsplit(row['url'])
         if url.scheme != 'https' or url.hostname != 'snapshot.ubuntu.com':
             raise RuntimeError('Archived source must use the pinned Canonical snapshot')
-        source = descriptor if row is pin['descriptor'] else fetch_source(dict(row), cache)
+        source = descriptor if row is pin['descriptor'] else fetch_source(dict(row), cache, identity)
         if 'bytes' in row and source.stat().st_size != row['bytes']:
             raise RuntimeError('Archived Debian source size differs')
         # Preserve DSC-relative names so dpkg-source can reconstruct this source.

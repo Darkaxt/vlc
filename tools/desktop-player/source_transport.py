@@ -21,14 +21,20 @@ def retrieve(url, destination, source=None):
         subprocess.run(['gh', 'release', 'download', tag, '--repo', owner + '/' + repo,
                         '--pattern', name, '--output', str(Path(destination))], check=True)
     elif (os.environ.get('GITHUB_ACTIONS') == 'true' and parsed.scheme == 'https'
-            and parsed.netloc == 'archive.ubuntu.com' and parsed.path.startswith('/ubuntu/pool/')):
+            and (parsed.netloc == 'archive.ubuntu.com' and parsed.path.startswith('/ubuntu/pool/')
+                 or parsed.netloc == 'snapshot.ubuntu.com' and re.match(r'/ubuntu/\d{8}T\d{6}Z/pool/', parsed.path))):
         # Hosted runners intermittently receive 403s and truncated bodies from
         # the global archive. Their own apt mirror serves the identical pool;
         # the caller's original checksum still decides acceptance.
+        # Canonical's snapshot service intermittently answers 5xx; it has no
+        # mirror, so the same snapshot URL is requested once more.
         # When the caller names the Debian source package and version, Launchpad's
         # librarian (which stores every primary-archive source file) is the last
         # transport for the same exact filename.
-        mirrors = [urllib.parse.urlunsplit(parsed._replace(netloc='azure.archive.ubuntu.com'))]
+        if parsed.netloc == 'archive.ubuntu.com':
+            mirrors = [urllib.parse.urlunsplit(parsed._replace(netloc='azure.archive.ubuntu.com'))]
+        else:
+            mirrors = [url]
         if source:
             package, version = source
             mirrors.append('https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/'

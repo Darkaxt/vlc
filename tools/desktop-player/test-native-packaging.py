@@ -287,7 +287,22 @@ class NativePackagingTest(unittest.TestCase):
                 patch.object(transport.urllib.request, 'urlretrieve', side_effect=OSError('offline')) as direct:
             with self.assertRaises(OSError):
                 transport.retrieve(snapshot, target)
-            direct.assert_called_once_with(snapshot, target)
+            # Snapshot pool URLs are requested once more, then from Launchpad when the source is named.
+            self.assertEqual(direct.call_args_list, [unittest.mock.call(snapshot, target)] * 2)
+            direct.reset_mock()
+            direct.side_effect = [OSError('HTTP Error 500'), OSError('HTTP Error 503'), None]
+            transport.retrieve(snapshot, target, ('pcre2', '10.42-4ubuntu2'))
+            self.assertEqual(direct.call_args_list, [
+                unittest.mock.call(snapshot, target), unittest.mock.call(snapshot, target),
+                unittest.mock.call('https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/pcre2/10.42-4ubuntu2/'
+                                   'pcre2_10.42.orig.tar.bz2', target)])
+        # Other snapshot paths keep the original URL as the only transport.
+        other = 'https://snapshot.ubuntu.com/ubuntu/dists/noble/Release'
+        with patch.dict(transport.os.environ, {'GITHUB_ACTIONS':'true'}, clear=True), \
+                patch.object(transport.urllib.request, 'urlretrieve', side_effect=OSError('offline')) as direct:
+            with self.assertRaises(OSError):
+                transport.retrieve(other, target)
+            direct.assert_called_once_with(other, target)
 
     def test_debian_source_fetch_names_the_package_for_encoded_pool_urls(self):
         spec = importlib.util.spec_from_file_location('native_sources', HERE / 'collect-native-sources.py')
@@ -1016,9 +1031,11 @@ class NativePackagingTest(unittest.TestCase):
                'descriptor': {'id': 'dsc', 'url': base + 'pcre2.dsc', 'sha256': sources.sha(descriptor)},
                'files': files}
         output_dir = root / 'retained'; output_dir.mkdir()
-        with patch.object(sources, 'fetch_source', side_effect=lambda row, cache:
-                          {'dsc': descriptor, 'original': original, 'patch': patch_file}[row['id']]):
+        with patch.object(sources, 'fetch_source', side_effect=lambda row, cache, identity:
+                          {'dsc': descriptor, 'original': original, 'patch': patch_file}[row['id']]) as fetch:
             sources.collect_archived_debian_source(pin, output_dir, root / 'cache')
+            # Every pinned file names its source so CI can fall back to Launchpad's librarian.
+            self.assertEqual({call.args[2] for call in fetch.call_args_list}, {('pcre2', '10.42-4ubuntu2.1')})
             self.assertEqual((output_dir / 'pcre2.diff.gz').read_bytes(), patch_file.read_bytes())
             self.assertEqual((output_dir / 'pcre2.dsc').read_text(), text)
             missing_patch = dict(pin, files=files[:1])
