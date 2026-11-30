@@ -1985,6 +1985,12 @@ QML_CACHEGEN_EXTRA_ARGS += --bare -I $(QT_QML_DIRECTORY)
 # Fork: Ubuntu 24.04 ships Qt 6.4, whose qmlcachegen lacks this option.
 if HAVE_QT67
 QML_CACHEGEN_EXTRA_ARGS += --validate-basic-blocks
+else
+# Fork: with -I the Qt 6.4 compiler also translates bindings to C++, and that
+# early AOT compiler mishandles `??` and list properties (null sources and type
+# errors at run time). Keep those Qt versions on byte code, as before the import
+# path was passed.
+QML_CACHEGEN_EXTRA_ARGS += --only-bytecode
 endif
 
 # Each .qml/.js/.mjs is compiled with its module's res.qrc as prerequisite. The
