@@ -828,16 +828,22 @@ static const char* const ppsz_restore_playback_desc[] = {
 #define SPU_LONGTEXT N_( \
     "You can completely disable the sub-picture processing.")
 
-#define SPU_FULL_TEXT N_("Display sub-pictures on full window")
+#define SPU_FULL_TEXT N_("Sub-pictures display area")
 #define SPU_FULL_LONGTEXT N_( \
-    "It allows showing subtitles in black bars.")
+    "Area to use to position and scale sub-pictures.")
+static const int ppsz_spu_fill_mode[] = {
+    VLC_SUBPICTURE_AREA_VIDEO, VLC_SUBPICTURE_AREA_WINDOW, VLC_SUBPICTURE_AREA_VIDEO_CROP,
+};
+static const char * const ppsz_spu_fill_mode_text[] = {
+    N_("Inside Video"), N_("In Full Window"), N_("Inside Cropped Video"),
+};
 
 /* Native desktop controls overlay the bottom letterbox margin. Keep default
  * subtitles inside the picture; an explicit spu-fill setting still wins. */
 #if (defined(__APPLE__) && TARGET_OS_OSX) || (defined(__linux__) && !defined(__ANDROID__))
-# define SPU_FULL_DEFAULT false
+# define SPU_FULL_DEFAULT VLC_SUBPICTURE_AREA_VIDEO
 #else
-# define SPU_FULL_DEFAULT true
+# define SPU_FULL_DEFAULT VLC_SUBPICTURE_AREA_WINDOW
 #endif
 
 #define SECONDARY_SUB_POSITION_TEXT N_("Position of secondary subtitles")
@@ -1814,7 +1820,8 @@ vlc_module_begin ()
 
     add_bool( "spu", true, SPU_TEXT, SPU_LONGTEXT )
         change_safe ()
-    add_bool( "spu-fill", SPU_FULL_DEFAULT, SPU_FULL_TEXT, SPU_FULL_LONGTEXT )
+    add_integer( "spu-fill", SPU_FULL_DEFAULT, SPU_FULL_TEXT, SPU_FULL_LONGTEXT )
+        change_integer_list( ppsz_spu_fill_mode, ppsz_spu_fill_mode_text )
         change_safe ()
     add_bool( "osd", true, OSD_TEXT, OSD_LONGTEXT )
     add_module("text-renderer", "text renderer", "any",
