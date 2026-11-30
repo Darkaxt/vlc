@@ -24,6 +24,30 @@
           "bytes": 8431
         }
       ]
+    },
+    {
+      "source_package": "expat",
+      "version": "2.6.1-2ubuntu0.6",
+      "reason": "The installed runner library's security update was superseded by 2.6.1-2ubuntu0.7 on 2026-11-25 and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "expat-2.6.1-2ubuntu0.6-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261101T000000Z/pool/main/e/expat/expat_2.6.1-2ubuntu0.6.dsc",
+        "sha256": "d1a0cb48d939de61f2121669c941664b844d9a1adf9d8db28e000489df665070"
+      },
+      "files": [
+        {
+          "id": "expat-original",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261101T000000Z/pool/main/e/expat/expat_2.6.1.orig.tar.gz",
+          "sha256": "14113ed69357172a0bf5a268793c8b5b01afc77c7a2e5fb8dd0b06cb87c02c4a",
+          "bytes": 8414649
+        },
+        {
+          "id": "expat-ubuntu-debian",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261101T000000Z/pool/main/e/expat/expat_2.6.1-2ubuntu0.6.debian.tar.xz",
+          "sha256": "95ae84284d153f5108255b21bc0e76f8cdabaf0bb74cdc61ef410f4b77146517",
+          "bytes": 75472
+        }
+      ]
     }
   ],
   "macos_contrib_commit": "0d286bf52ddc2a47aa9aff0a31bca96aed649321",
