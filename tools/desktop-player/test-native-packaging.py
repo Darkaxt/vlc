@@ -1029,6 +1029,42 @@ class NativePackagingTest(unittest.TestCase):
                     (index.replace(patch_row, ''), uris))
         self.assertFalse((root / 'incomplete-index/source-binding.json').exists())
 
+    def test_debian_source_mirror_list_uris_resolve_to_the_first_https_mirror(self):
+        spec = importlib.util.spec_from_file_location('native_sources', HERE / 'collect-native-sources.py')
+        sources = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sources)
+        root = Path(sys.argv_scratch) / ('apt-mirror-' + uuid.uuid4().hex)
+        root.mkdir()
+        listing = root / 'apt-mirrors.txt'
+        listing.write_text('http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n'
+                           'http://archive.ubuntu.com/ubuntu/\tpriority:2\n', encoding='utf-8')
+        value = b'original source'
+        name = 'example_1.0.orig.tar.gz'
+        row = {'sha256': hashlib.sha256(value).hexdigest(), 'bytes': len(value)}
+        descriptor = ('Source: example\nVersion: 1.0\nChecksums-Sha256:\n '
+                      + row['sha256'] + ' ' + str(len(value)) + ' ' + name + '\n').encode()
+        contents = {name: value, 'example_1.0.dsc': descriptor}
+        index = 'Package: example\nVersion: 1.0\nChecksums-Sha256:\n' + ''.join(
+            f' {hashlib.sha256(data).hexdigest()} {len(data)} {member}\n' for member, data in contents.items())
+        uris = ''.join(f"'mirror+file:{listing.as_posix()}/pool/main/e/example/{member}' {member} {len(data)} MD5Sum:unused\n"
+                       for member, data in contents.items())
+        seen = []
+
+        def download(record, directory):
+            seen.append(record['url'])
+            member = record['url'].rsplit('/', 1)[1]
+            path = directory / (record['sha256'][:16] + '-' + member)
+            path.write_bytes(contents[member])
+            return path
+
+        destination = root / 'staged'; destination.mkdir()
+        with patch.object(sources, 'APT_MIRROR_LIST', listing), \
+                patch.object(sources, 'fetch_source', side_effect=download):
+            sources.collect_debian_source('example', '1.0', destination, root / 'cache', (index, uris))
+        self.assertEqual(sorted(seen), sorted('https://azure.archive.ubuntu.com/ubuntu/pool/main/e/example/' + member
+                                              for member in contents))
+        self.assertEqual(sources.resolve_apt_mirror('https://archive.ubuntu.com/x'), 'https://archive.ubuntu.com/x')
+
     def test_archived_debian_sources_preserve_descriptor_identity_and_patches(self):
         spec = importlib.util.spec_from_file_location('native_sources', HERE / 'collect-native-sources.py')
         sources = importlib.util.module_from_spec(spec)

@@ -440,6 +440,21 @@ def debian_sha256_members(text):
     return members
 
 
+APT_MIRROR_LIST = Path('/etc/apt/apt-mirrors.txt')
+
+
+def resolve_apt_mirror(uri):
+    """Map APT's mirror+file URI to the runner's first listed mirror."""
+    prefix = 'mirror+file:' + APT_MIRROR_LIST.as_posix() + '/'
+    if not uri.startswith(prefix):
+        return uri
+    mirrors = [line.split()[0] for line in APT_MIRROR_LIST.read_text(encoding='utf-8').splitlines()
+               if line.strip() and not line.lstrip().startswith('#')]
+    if not mirrors:
+        raise RuntimeError('APT mirror list is empty')
+    return mirrors[0].rstrip('/') + '/' + uri[len(prefix):]
+
+
 def collect_debian_source(name, version, directory, cache, apt_metadata=None):
     """Keep authenticated originals across package generations, never staging."""
     cache.mkdir(parents=True, exist_ok=True)
@@ -464,7 +479,7 @@ def collect_debian_source(name, version, directory, cache, apt_metadata=None):
         for uri, filename, size, _ in re.findall(r"^'([^']+)'\s+(\S+)\s+(\d+)\s+(\S+)$", uri_output, re.M):
             if filename not in members:
                 continue  # Another requested source in this same metadata batch.
-            url = urllib.parse.urlsplit(uri)
+            url = urllib.parse.urlsplit(resolve_apt_mirror(uri))
             if (filename in uris or int(size) != members[filename]['bytes']
                     or urllib.parse.unquote(PurePosixPath(url.path).name) != filename):
                 raise RuntimeError('Debian source URI closure differs from authenticated APT metadata')
