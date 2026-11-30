@@ -51,7 +51,10 @@ FocusScope {
         if (activeModel.loading) return false
         if (category === "home") return homeLoader.item !== null && homeLoader.item.ready
         if (category === "folderMedia" && (!childFolderLoader.item || !childFolderLoader.item.ready)) return false
-        for (const child of items.contentItem.children) {
+        // Index the child list: Qt 6.4 compiled bindings reject for-of over a list property.
+        const children = items.contentItem.children
+        for (let i = 0; i < children.length; ++i) {
+            const child = children[i]
             if (child.libraryEntry && child.y + child.height >= items.contentY && child.y <= items.contentY+items.height && child.pending) return false
         }
         return true
@@ -528,7 +531,8 @@ FocusScope {
                 readonly property int folderCount: model.count
                 readonly property bool ready: {
                     if (model.loading) return false
-                    for (const child of contentItem.children) if (child.folderEntry && child.pending) return false
+                    const children = contentItem.children
+                    for (let i = 0; i < children.length; ++i) if (children[i].folderEntry && children[i].pending) return false
                     return true
                 }
                 clip: true

@@ -48,7 +48,9 @@ Flickable {
         readonly property bool ready: {
             if (!mediaModel) return !MainCtx.historyEnabled
             if (mediaModel.loading) return false
-            for (const child of entries.contentItem.children) if (child.libraryCard && child.pending) return false
+            // Index the child list: Qt 6.4 compiled bindings reject for-of over a list property.
+            const children = entries.contentItem.children
+            for (let i = 0; i < children.length; ++i) if (children[i].libraryCard && children[i].pending) return false
             return true
         }
         Layout.fillWidth: true
@@ -161,7 +163,8 @@ Flickable {
                 id: frequentFolders
                 readonly property bool ready: {
                     if (!folderHistory.item || folderHistory.item.loading) return false
-                    for (const child of contentItem.children) if (child.folderCard && child.pending) return false
+                    const children = contentItem.children
+                    for (let i = 0; i < children.length; ++i) if (children[i].folderCard && children[i].pending) return false
                     return true
                 }
                 Layout.fillWidth: true
