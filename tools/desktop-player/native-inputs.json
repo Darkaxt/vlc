@@ -26,7 +26,7 @@
       ]
     }
   ],
-  "macos_contrib_commit": "391a3bf87302769a3e45143b8a2f9961be45db0e",
+  "macos_contrib_commit": "0d286bf52ddc2a47aa9aff0a31bca96aed649321",
   "macos_contrib_triplet_kernel": "19",
   "native_contrib_aom_overlay": {
     "version": "3.15.3",
@@ -50,7 +50,7 @@
     "contrib/src/qtshadertools/rules.mak": "23ccaac1dc03c3ec83827bb16e4b48963fe321c616d66051ba4293c24af5ca3c",
     "contrib/src/qtwayland/rules.mak": "347b2fed921affa2b25350ceb93ed9e127a1cbd9a4ac973ab6f071c074679422"
   },
-  "reviewed_prebuilt_recipe_delta_reason": "The pinned VideoLAN archive (391a3bf8) already contains the merged recipes, including the libebml/libmatroska security patches and libnfs 8.0.1. AOM3.15.3, libpng1.6.59, zlib1.4 and libarchive3.8.11 are still built from exact source archives as explicit overlays with actual archive-member link maps. Qt recipes/Windows7 RHI patches are not used by Homebrew Qt. Preserve all other libraries in the pinned native archive.",
+  "reviewed_prebuilt_recipe_delta_reason": "The pinned VideoLAN archive (0d286bf5, the last upstream contrib/CI change before upstream c5d6cdb8) already contains the merged recipes, including the libebml/libmatroska security patches, libnfs 8.0.1 with its gnutls pkg-config export, dav1d 1.5.5 and the gnutls 3.7/nettle 3.10 minimums. AOM3.15.3, libpng1.6.59, zlib1.4 and libarchive3.8.11 are still built from exact source archives as explicit overlays with actual archive-member link maps. Qt recipes/Windows7 RHI patches are not used by Homebrew Qt. Preserve all other libraries in the pinned native archive.",
   "stock_libplacebo": {
     "version": "7.387.0",
     "repository": "haasn/libplacebo",

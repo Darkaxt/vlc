@@ -56,6 +56,12 @@ def main():
         assert cross_path.read_text() == cross
     else:
         cross_path.write_text(cross)
+    meson_cross = Path('/work/mpv-runtime/cross.meson').read_text().replace('/work/mpv-runtime/prefix', str(prefix))
+    meson_cross_path = base / 'cross.meson'
+    if meson_cross_path.exists():
+        assert meson_cross_path.read_text() == meson_cross
+    else:
+        meson_cross_path.write_text(meson_cross)
     env = dict(os.environ, CMAKE_BUILD_PARALLEL_LEVEL='1',
         PKG_CONFIG_LIBDIR=str(sdk / 'lib/pkgconfig'),
         PKG_CONFIG_PATH=str(sdk / 'lib/pkgconfig'), PKG_CONFIG_SYSROOT_DIR='/')
@@ -88,6 +94,8 @@ def main():
         'ebml': ['0001-EbmlBinary-use-readFully-to-read-the-data.patch'],
         'matroska': ['0001-KaxBlock-throw-an-exception-when-encountering-a-larg.patch'],
         'nfs': [],
+        # Upstream AV1 decoder version update; VideoLAN carries no patches.
+        'dav1d': [],
     }
     # Static consumers that are not named after their library.
     consumers = {'ebml': ('mkv', ['modules/demux/mkv/mkv.cpp']),
@@ -99,9 +107,10 @@ def main():
         'zvbi': ('zvbi-{v}.tar.gz', 'libzvbi.a', 'zvbi-0.2'),
         'ebml': ('libebml-{v}.tar.xz', 'libebml.a', 'libebml'),
         'matroska': ('libmatroska-{v}.tar.xz', 'libmatroska.a', 'libmatroska'),
-        'nfs': ('libnfs-{v}.tar.gz', 'libnfs.a', 'libnfs')}
+        'nfs': ('libnfs-{v}.tar.gz', 'libnfs.a', 'libnfs'),
+        'dav1d': ('dav1d-{v}.tar.xz', 'libdav1d.a', 'dav1d')}
     records = []
-    for component in ('mpg123', 'zvbi', 'mad', 'aom', 'ebml', 'matroska', 'nfs'):
+    for component in ('mpg123', 'zvbi', 'mad', 'aom', 'ebml', 'matroska', 'nfs', 'dav1d'):
         rules_dir = repo / 'contrib/src' / component
         version = re.search(r'^' + component.upper() + r'_VERSION := ([0-9.]+)$',
             (rules_dir / 'rules.mak').read_text(), re.M).group(1)
@@ -163,6 +172,14 @@ def main():
             for target in ([], ['install']):
                 subprocess.run(['make', '-j1', 'bin_PROGRAMS=', 'noinst_PROGRAMS=', *target],
                     cwd=build, env=zvbi_env, check=True)
+        elif component == 'dav1d':
+            if not (build / 'build.ninja').exists():
+                subprocess.run(['meson', 'setup', str(build), str(source), '--cross-file', str(meson_cross_path),
+                    '--prefix', str(prefix), '--libdir', 'lib', '--buildtype', 'release', '-Ddebug=false',
+                    '-Db_ndebug=true', '-Ddefault_library=static', '-Denable_tests=false',
+                    '-Denable_tools=false', '--wrap-mode=nofallback'], env=env, check=True)
+            subprocess.run(['ninja', '-C', str(build), '-j1'], env=env, check=True)
+            subprocess.run(['meson', 'install', '-C', str(build), '--no-rebuild'], env=env, check=True)
         else:
             options = {'aom': ['-DCONFIG_RUNTIME_CPU_DETECT=1', '-DCONFIG_MULTITHREAD=1',
                 '-DENABLE_DOCS=OFF', '-DENABLE_APPS=OFF', '-DENABLE_EXAMPLES=OFF',
@@ -209,7 +226,7 @@ def main():
             'modules/gui/qt/player/subtitle_search.cpp',
             'modules/gui/qt/maininterface/legacy_font_setup.cpp']))
     receipt = {'schema': 'vlc_redesign.upstream_codec_build.v1', 'libraries': records,
-        'cross_sha256': sha(cross_path), 'sdk_unchanged': True, 'image_dependencies': images}
+        'cross_sha256': sha(cross_path), 'meson_cross_sha256': sha(meson_cross_path), 'sdk_unchanged': True, 'image_dependencies': images}
     (base / 'build-receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
 
 

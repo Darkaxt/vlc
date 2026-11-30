@@ -314,8 +314,12 @@ public:
                 nullptr, 0, D3D11_SDK_VERSION, &device, &level, &deviceContext));
             mpv_d3d11_init_params init{device.Get()};
             int advanced = 1;
+            // libmpv 2.7 defaults the render API to gpu-next. The Dolby Vision
+            // path below (libplacebo vf, BT.709/sRGB target) is qualified on
+            // the legacy gpu renderer, so select it explicitly.
             mpv_render_param params[] = {{MPV_RENDER_PARAM_API_TYPE, const_cast<char *>(MPV_RENDER_API_TYPE_D3D11)},
-                {MPV_RENDER_PARAM_D3D11_INIT_PARAMS, &init}, {MPV_RENDER_PARAM_ADVANCED_CONTROL, &advanced}, {MPV_RENDER_PARAM_INVALID, nullptr}};
+                {MPV_RENDER_PARAM_D3D11_INIT_PARAMS, &init}, {MPV_RENDER_PARAM_ADVANCED_CONTROL, &advanced},
+                {MPV_RENDER_PARAM_RENDERER, const_cast<char *>(MPV_RENDER_RENDERER_GPU)}, {MPV_RENDER_PARAM_INVALID, nullptr}};
             const int code = api->render_context_create(&render, player, params);
             if (code < 0) throw QString::fromUtf8(api->error_string(code));
             static const vlc_window_callbacks callbacks = [] {

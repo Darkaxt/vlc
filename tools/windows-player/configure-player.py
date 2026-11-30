@@ -24,7 +24,7 @@ codec_modules = {}
 for component, module, library in (('mpg123', 'libmpg123', 'libmpg123.a'),
         ('zvbi', 'zvbi-0.2', 'libzvbi.a'), ('aom', 'aom', 'libaom.a'),
         ('libarchive', 'libarchive', 'libarchive.a'), ('matroska', 'libmatroska', 'libmatroska.a'),
-        ('nfs', 'libnfs', 'libnfs.a')):
+        ('nfs', 'libnfs', 'libnfs.a'), ('dav1d', 'dav1d', 'libdav1d.a')):
     version = re.search(r'^' + component.upper() + r'_VERSION := ([0-9.]+)$',
         (args.source / 'contrib/src' / component / 'rules.mak').read_text(), re.M).group(1)
     codec_modules['ARCHIVE' if component == 'libarchive' else component.upper()] = (module, version, library)

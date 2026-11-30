@@ -13,7 +13,7 @@ def main():
     parser.add_argument('--upstream-ref', required=True)
     parser.add_argument('--destination', required=True, type=Path)
     parser.add_argument('--receipt', required=True, type=Path)
-    parser.add_argument('--components', nargs='+', choices=['medialibrary', 'aom', 'mad', 'mpg123', 'zvbi', 'zlib', 'png', 'ebml', 'matroska', 'nfs'], default=['medialibrary'])
+    parser.add_argument('--components', nargs='+', choices=['medialibrary', 'aom', 'mad', 'mpg123', 'zvbi', 'zlib', 'png', 'ebml', 'matroska', 'nfs', 'dav1d'], default=['medialibrary'])
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[2]
     revision = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', args.upstream_ref], text=True).strip()
@@ -30,7 +30,8 @@ def main():
         'png': ('PNG', 'libpng-{v}.tar.xz', 'https://downloads.sourceforge.net/project/libpng/libpng16/{v}/libpng-{v}.tar.xz'),
         'ebml': ('EBML', 'libebml-{v}.tar.xz', 'https://dl.matroska.org/downloads/libebml/libebml-{v}.tar.xz'),
         'matroska': ('MATROSKA', 'libmatroska-{v}.tar.xz', 'https://dl.matroska.org/downloads/libmatroska/libmatroska-{v}.tar.xz'),
-        'nfs': ('NFS', 'libnfs-{v}.tar.gz', 'https://github.com/sahlberg/libnfs/archive/libnfs-{v}.tar.gz')}
+        'nfs': ('NFS', 'libnfs-{v}.tar.gz', 'https://github.com/sahlberg/libnfs/archive/libnfs-{v}.tar.gz'),
+        'dav1d': ('DAV1D', 'dav1d-{v}.tar.xz', 'https://download.videolan.org/pub/videolan/dav1d/{v}/dav1d-{v}.tar.xz')}
     records = []
     for component in args.components:
         def source(name):

@@ -1,5 +1,44 @@
 # VLC redesign stages and reconciliation
 
+**30 November weekly maintenance: M20 ACTIVE — normal 1.1.17 integration.**
+
+Requirements: R62 and R111–R113, with every delivered interface, playback, profile and
+runtime-provenance contract preserved. Branch `claude/weekly-upstream-20261130` starts
+from master `91381eb6560` (M19 closure plus the deploy-mtime note) and merges upstream
+master `c5d6cdb85e28613d90b61c75d351c2066d8b3377` (128 commits) through normal merge
+history. Eight conflicts were resolved by hand:
+- Qt build (`Makefile.am`, `meson.build`): upstream's qmltyperegistrar/qmlimportdir
+  pipeline and `qmlcachegen --bare -I` are taken; the fork's added QML/C++ sources stay
+  registered. `--validate-basic-blocks` stays behind HAVE_QT67 (Ubuntu 24.04 ships Qt6.4,
+  whose qmltyperegistrar/qmlcachegen accept every other new flag).
+- `src/libvlc-module.c`: `spu-fill` is now an integer area enum upstream; the fork default
+  maps to `VLC_SUBPICTURE_AREA_VIDEO` on macOS/desktop Linux and the window area elsewhere.
+- `src/clock/clock.c`, `src/input/es_out.c`: upstream's pause-date rework supersedes the
+  fork's conditional reset (the es_out logic was already identical); the fork's
+  `input_clock.c` paused guard, which upstream did not touch, stays.
+- `FadingEdge.qml`, `MainDisplay.qml`, `mainui.cpp`: upstream changes are additive to the
+  fork's layout and owners; Figma-governed visuals are unchanged.
+Windows MPV moves from Darkaxt/mpv `eaa43847` to master
+`3c84a3baa1bc1f29cdd806bf5954d165a6e46d53` (plain branch, no AnimeJaNai). Its libmpv
+render API now defaults to `gpu-next`; Windows explicitly requests
+`MPV_RENDER_RENDERER_GPU` so the qualified Dolby Vision path (vf libplacebo
+apply_dolbyvision → BT.709/sRGB) is unchanged. The vendored client/render headers follow
+3c84a3ba; its meson minimums are unchanged, so libplacebo `9fabf6d5` and FFmpeg `9a861e96`
+stay. macOS/Linux use stock mpv0.42 and are unaffected.
+Dependency integration: the macOS prebuilt contrib pin moves to VideoLAN's `0d286bf5`
+archive (the last upstream contrib/CI change before c5d6cdb8), which contains dav1d1.5.5,
+the libnfs gnutls pkg-config export and the gnutls3.7/nettle3.10 minimums. Windows keeps its
+retained SDK (gnutls3.8.13 and nettle3.10.2 already satisfy the new minimums; the libnfs
+overlay builds without TLS) and adds dav1d1.5.5 as an explicit source-built codec overlay
+bound to the actual `libdav1d_plugin` link map. Linux keeps its distribution libraries.
+`fork_release.hpp` is 1.1.17.
+Acceptance: coherent source and version bump; MPV 3c84a3ba rebuild and Windows normal run119
+with verified codec links (including dav1d); all five native targets with the established
+package, source, symbol and license gates; Windows Sandbox installer and both-engine playback,
+including DV5/DV8.1 and a paused seek; normal 1.1.17 publication, independent asset retrieval,
+deployment to `D:/Tools/Modern VLC` with preserved plugin mtimes and its portable profile,
+retained-build binding and cleanup, keeping at most two local release folders.
+
 **23 November weekly maintenance: M19 COMPLETE — normal 1.1.16 published, independently verified and deployed.**
 
 Normal [redesign-v1.1.16](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.16) is Latest
