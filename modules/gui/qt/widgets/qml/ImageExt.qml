@@ -47,7 +47,7 @@ Item {
     property url source
     property alias sourceSize: image.sourceSize
     property alias sourceClipRect: image.sourceClipRect
-    readonly property int status: shaderEffect.source.status
+    readonly property int status: shaderEffect.sourceStatus
     property alias shaderStatus: shaderEffect.status
     property alias cache: image.cache
 
@@ -155,13 +155,13 @@ Item {
         anchors.alignWhenCentered: true
         anchors.centerIn: parent
 
-        implicitWidth: (source.status === Image.Ready) ? source.implicitWidth : 64
-        implicitHeight: (source.status === Image.Ready) ? source.implicitHeight : 64
+        implicitWidth: (sourceStatus === Image.Ready) ? source.implicitWidth : 64
+        implicitHeight: (sourceStatus === Image.Ready) ? source.implicitHeight : 64
 
         width: paintedSize.width
         height: paintedSize.height
 
-        visible: (source.status === Image.Ready) &&
+        visible: (sourceStatus === Image.Ready) &&
                  (GraphicsInfo.shaderType === GraphicsInfo.RhiShader) &&
                  (root.radius > 0.0 ||
                   root.borderWidth > 0 ||
@@ -207,7 +207,7 @@ Item {
             let ret = Qt.size(0.0, 0.0)
 
             // No need to calculate if the texture is not ready:
-            if (source.status !== Image.Ready)
+            if (sourceStatus !== Image.Ready)
                 return ret
 
             // NOTE: Calculations are based on `QQuickImage`,
@@ -240,13 +240,15 @@ Item {
         }
 
         // (2 / width) seems to be a good coefficient to make it similar to `Rectangle.border`:
-        readonly property double borderRange: (source.status === Image.Ready) ? (root.borderWidth / width * 2.) : 0.0 // no need for outlining if there is no image (nothing to outline)
+        readonly property double borderRange: (sourceStatus === Image.Ready) ? (root.borderWidth / width * 2.) : 0.0 // no need for outlining if there is no image (nothing to outline)
         readonly property color borderColor: root.borderColor
 
         // QQuickImage as texture provider, no need for ShaderEffectSource.
         // In this case, we simply ask the Image to provide its texture,
         // so that we can make use of our custom shader.
         readonly property Item source: root.textureProviderItem ?? image
+        // Qt 6.4 can evaluate these bindings while the provider is still or already null.
+        readonly property int sourceStatus: source ? source.status : Image.Null
 
         fragmentShader: (shouldCrop || (borderRange > 0)) ? "qrc:///shaders/SDFAARoundedTexture_cropsupport_bordersupport.frag.qsb"
                                                           : "qrc:///shaders/SDFAARoundedTexture.frag.qsb"
