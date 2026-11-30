@@ -48,6 +48,180 @@
           "bytes": 75472
         }
       ]
+    },
+    {
+      "source_package": "alsa-lib",
+      "version": "1.2.11-1ubuntu0.4",
+      "reason": "The installed runner library's noble update was superseded after the runner image was built and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "alsa-lib-1.2.11-1ubuntu0.4-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20260807T000000Z/pool/main/a/alsa-lib/alsa-lib_1.2.11-1ubuntu0.4.dsc",
+        "sha256": "f47c7517aa3ee571c5b994ab4fd7a135a99b4e8e3a5700f3cb8d1516e73d75ea"
+      },
+      "files": [
+        {
+          "id": "alsa-lib-1.2.11-1ubuntu0.4-0",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20260807T000000Z/pool/main/a/alsa-lib/alsa-lib_1.2.11.orig.tar.bz2",
+          "sha256": "9f3f2f69b995f9ad37359072fbc69a3a88bfba081fc83e9be30e14662795bb4d",
+          "bytes": 1107150
+        },
+        {
+          "id": "alsa-lib-1.2.11-1ubuntu0.4-1",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20260807T000000Z/pool/main/a/alsa-lib/alsa-lib_1.2.11.orig.tar.bz2.asc",
+          "sha256": "d9c93a9d8fd4c1ce0f90ebda7570c32612bfd3a6572579e87b0ef29c81b9c584",
+          "bytes": 833
+        },
+        {
+          "id": "alsa-lib-1.2.11-1ubuntu0.4-2",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20260807T000000Z/pool/main/a/alsa-lib/alsa-lib_1.2.11-1ubuntu0.4.debian.tar.xz",
+          "sha256": "ae9509e07e6510c221f5e32a4faa6d0ba84086722484b75ed550fae570be77b4",
+          "bytes": 36884
+        }
+      ]
+    },
+    {
+      "source_package": "krb5",
+      "version": "1.20.1-6ubuntu2.10",
+      "reason": "The installed runner library's noble update was superseded after the runner image was built and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "krb5-1.20.1-6ubuntu2.10-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20260827T000000Z/pool/main/k/krb5/krb5_1.20.1-6ubuntu2.10.dsc",
+        "sha256": "58839693f92867ecb31e253dc61198a94166f17da3afb1f9b740dc112f511a4b"
+      },
+      "files": [
+        {
+          "id": "krb5-1.20.1-6ubuntu2.10-0",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20260827T000000Z/pool/main/k/krb5/krb5_1.20.1.orig.tar.gz",
+          "sha256": "704aed49b19eb5a7178b34b2873620ec299db08752d6a8574f95d41879ab8851",
+          "bytes": 8661660
+        },
+        {
+          "id": "krb5-1.20.1-6ubuntu2.10-1",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20260827T000000Z/pool/main/k/krb5/krb5_1.20.1-6ubuntu2.10.debian.tar.xz",
+          "sha256": "e3a9136f4c3d93f41b5ffb3533ff472fedf52efecebaba79127fbc1fbdced6ca",
+          "bytes": 132764
+        }
+      ]
+    },
+    {
+      "source_package": "libssh",
+      "version": "0.10.6-2ubuntu0.5",
+      "reason": "The installed runner library's noble update was superseded after the runner image was built and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "libssh-0.10.6-2ubuntu0.5-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libs/libssh/libssh_0.10.6-2ubuntu0.5.dsc",
+        "sha256": "e5eb4bf8c16013acaab5a3ed38d3c4141b3d5fab317cbc8f11118ddd5b4479ad"
+      },
+      "files": [
+        {
+          "id": "libssh-0.10.6-2ubuntu0.5-0",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libs/libssh/libssh_0.10.6.orig.tar.xz",
+          "sha256": "1861d498f5b6f1741b6abc73e608478491edcf9c9d4b6630eef6e74596de9dc1",
+          "bytes": 561036
+        },
+        {
+          "id": "libssh-0.10.6-2ubuntu0.5-1",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libs/libssh/libssh_0.10.6.orig.tar.xz.asc",
+          "sha256": "140420406d7796548b0beaf736e73864c32291787cf2bd3983fdbc41741494ae",
+          "bytes": 833
+        },
+        {
+          "id": "libssh-0.10.6-2ubuntu0.5-2",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/main/libs/libssh/libssh_0.10.6-2ubuntu0.5.debian.tar.xz",
+          "sha256": "5ea1b360802689a7daa557470a661665d95996ab8c0b8dc700083ed8caf8f8d8",
+          "bytes": 63744
+        }
+      ]
+    },
+    {
+      "source_package": "speex",
+      "version": "1.2.1-2ubuntu2.24.04.1",
+      "reason": "The installed runner library's noble update was superseded after the runner image was built and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "speex-1.2.1-2ubuntu2.24.04.1-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20241116T000000Z/pool/main/s/speex/speex_1.2.1-2ubuntu2.24.04.1.dsc",
+        "sha256": "84e92a0d996b2006dbe9b4484a89c011514196e084555c2b7f3cfa1db70bdd6c"
+      },
+      "files": [
+        {
+          "id": "speex-1.2.1-2ubuntu2.24.04.1-0",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20241116T000000Z/pool/main/s/speex/speex_1.2.1.orig.tar.gz",
+          "sha256": "4b44d4f2b38a370a2d98a78329fefc56a0cf93d1c1be70029217baae6628feea",
+          "bytes": 1043278
+        },
+        {
+          "id": "speex-1.2.1-2ubuntu2.24.04.1-1",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20241116T000000Z/pool/main/s/speex/speex_1.2.1.orig.tar.gz.asc",
+          "sha256": "7d0457864f7dc83f05749b8ebeeafb1192b15f1643b08c38e8084e856a0d7b7f",
+          "bytes": 488
+        },
+        {
+          "id": "speex-1.2.1-2ubuntu2.24.04.1-2",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20241116T000000Z/pool/main/s/speex/speex_1.2.1-2ubuntu2.24.04.1.debian.tar.xz",
+          "sha256": "5654ebf8164418e4446c7d64f836db987ce97c2edeef2d7f0480cdee19f49233",
+          "bytes": 11120
+        }
+      ]
+    },
+    {
+      "source_package": "sqlite3",
+      "version": "3.45.1-1ubuntu2.9",
+      "reason": "The installed runner library's noble update was superseded after the runner image was built and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "sqlite3-3.45.1-1ubuntu2.9-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261002T000000Z/pool/main/s/sqlite3/sqlite3_3.45.1-1ubuntu2.9.dsc",
+        "sha256": "26aa983a2fcf981df7ff7e1042b78b7e09f7dbc66a40bccd5eed2a112828a35d"
+      },
+      "files": [
+        {
+          "id": "sqlite3-3.45.1-1ubuntu2.9-0",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261002T000000Z/pool/main/s/sqlite3/sqlite3_3.45.1.orig-www.tar.xz",
+          "sha256": "79b60798195a024d447e661e5bbc1eb40af50387ebf840e6f581190cc02064b6",
+          "bytes": 5693812
+        },
+        {
+          "id": "sqlite3-3.45.1-1ubuntu2.9-1",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261002T000000Z/pool/main/s/sqlite3/sqlite3_3.45.1.orig.tar.xz",
+          "sha256": "e32e817f7b4166a301f60b14a711871bfab7d35c1d7e29b585dfc479ae150aa4",
+          "bytes": 8257884
+        },
+        {
+          "id": "sqlite3-3.45.1-1ubuntu2.9-2",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261002T000000Z/pool/main/s/sqlite3/sqlite3_3.45.1-1ubuntu2.9.debian.tar.xz",
+          "sha256": "0d5c2b03160a06abba18bc6e41117ee76141aeca3542b6ffbd8dfd2b19dadf4b",
+          "bytes": 41668
+        }
+      ]
+    },
+    {
+      "source_package": "sqlite3",
+      "version": "3.45.1-1ubuntu2.10",
+      "reason": "The installed runner library's noble update was superseded after the runner image was built and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "sqlite3-3.45.1-1ubuntu2.10-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261111T000000Z/pool/main/s/sqlite3/sqlite3_3.45.1-1ubuntu2.10.dsc",
+        "sha256": "e1869c5cf2ffb9c0be3ac96a6a661812f4502b17a6e27788882cf73bccafd0fc"
+      },
+      "files": [
+        {
+          "id": "sqlite3-3.45.1-1ubuntu2.10-0",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261111T000000Z/pool/main/s/sqlite3/sqlite3_3.45.1.orig-www.tar.xz",
+          "sha256": "79b60798195a024d447e661e5bbc1eb40af50387ebf840e6f581190cc02064b6",
+          "bytes": 5693812
+        },
+        {
+          "id": "sqlite3-3.45.1-1ubuntu2.10-1",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261111T000000Z/pool/main/s/sqlite3/sqlite3_3.45.1.orig.tar.xz",
+          "sha256": "e32e817f7b4166a301f60b14a711871bfab7d35c1d7e29b585dfc479ae150aa4",
+          "bytes": 8257884
+        },
+        {
+          "id": "sqlite3-3.45.1-1ubuntu2.10-2",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261111T000000Z/pool/main/s/sqlite3/sqlite3_3.45.1-1ubuntu2.10.debian.tar.xz",
+          "sha256": "02f8b2e4dc130f1fdddaa6beb6d928128f42aa6535858ddf1d24763ecd576bd0",
+          "bytes": 43884
+        }
+      ]
     }
   ],
   "macos_contrib_commit": "0d286bf52ddc2a47aa9aff0a31bca96aed649321",
