@@ -63,5 +63,21 @@ def retrieve(url, destination, source=None):
                     except OSError as next_failure:
                         failure = next_failure
             raise failure
+    elif os.environ.get('GITHUB_ACTIONS') == 'true' and parsed.scheme == 'https':
+        # Upstream hosts (SourceForge redirectors in particular) intermittently
+        # time out from hosted runners. A connection failure or 5xx requests the
+        # same URL again after a bounded wait; any other answer is final, and the
+        # caller's original checksum still decides acceptance.
+        for delay in (60, 180, None):
+            try:
+                urllib.request.urlretrieve(url, destination)
+                return
+            except OSError as error:
+                transient = (error.code >= 500 if isinstance(error, urllib.error.HTTPError)
+                             else isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError)))
+                if delay is None or not transient:
+                    raise
+                print('SOURCE RETRY in %ds: %s %s' % (delay, url, error), flush=True)
+                time.sleep(delay)
     else:
         urllib.request.urlretrieve(url, destination)

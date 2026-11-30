@@ -235,6 +235,36 @@ class NativePackagingTest(unittest.TestCase):
             transport.retrieve(url, target)
             direct.assert_called_once_with(url, target)
 
+    def test_ci_upstream_sources_retry_the_same_url_only_after_transient_failures(self):
+        import source_transport as transport
+        target = Path('/owned/exact.download')
+        url = 'https://downloads.sourceforge.net/project/freetype/freetype2/2.14.3/freetype-2.14.3.tar.xz'
+        timeout = transport.urllib.error.URLError(TimeoutError(60, 'Operation timed out'))
+        with patch.dict(transport.os.environ, {'GITHUB_ACTIONS':'true'}, clear=True), \
+                patch.object(transport.time, 'sleep') as sleep, \
+                patch.object(transport.urllib.request, 'urlretrieve') as direct:
+            direct.side_effect = [timeout, None]
+            transport.retrieve(url, target)
+            self.assertEqual(direct.call_args_list, [unittest.mock.call(url, target)] * 2)
+            sleep.assert_called_once_with(60)
+            direct.reset_mock(); sleep.reset_mock()
+            direct.side_effect = transport.urllib.error.HTTPError(url, 404, 'Not Found', None, None)
+            with self.assertRaises(transport.urllib.error.HTTPError):
+                transport.retrieve(url, target)
+            self.assertEqual(direct.call_count, 1)
+            sleep.assert_not_called()
+            direct.reset_mock()
+            direct.side_effect = timeout
+            with self.assertRaises(transport.urllib.error.URLError):
+                transport.retrieve(url, target)
+            self.assertEqual(direct.call_count, 3)
+        with patch.dict(transport.os.environ, {}, clear=True), \
+                patch.object(transport.urllib.request, 'urlretrieve') as direct:
+            direct.side_effect = timeout
+            with self.assertRaises(transport.urllib.error.URLError):
+                transport.retrieve(url, target)
+            self.assertEqual(direct.call_count, 1)
+
     def test_ci_ubuntu_pool_sources_use_the_runner_mirror_after_a_global_failure(self):
         import source_transport as transport
         target = Path('/owned/exact.download')
