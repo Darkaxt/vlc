@@ -3,6 +3,8 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -44,13 +46,22 @@ def retrieve(url, destination, source=None):
             urllib.request.urlretrieve(url, destination)
         except OSError as error:
             failure = error
-            for mirror in mirrors:
-                print('SOURCE MIRROR ' + url + ' -> ' + mirror + ': ' + str(failure), flush=True)
-                try:
-                    urllib.request.urlretrieve(mirror, destination)
-                    return
-                except OSError as next_failure:
-                    failure = next_failure
+            # Canonical's services answer 5xx during outages lasting minutes; when
+            # every transport failed that way, the whole list is tried again after
+            # a bounded wait. Other failures are final.
+            for delay in (0, 60, 180):
+                if delay:
+                    if not (isinstance(failure, urllib.error.HTTPError) and failure.code >= 500):
+                        break
+                    print('SOURCE RETRY in %ds: %s' % (delay, failure), flush=True)
+                    time.sleep(delay)
+                for mirror in (mirrors if not delay else [url, *mirrors]):
+                    print('SOURCE MIRROR ' + url + ' -> ' + mirror + ': ' + str(failure), flush=True)
+                    try:
+                        urllib.request.urlretrieve(mirror, destination)
+                        return
+                    except OSError as next_failure:
+                        failure = next_failure
             raise failure
     else:
         urllib.request.urlretrieve(url, destination)

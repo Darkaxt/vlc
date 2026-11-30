@@ -296,6 +296,26 @@ class NativePackagingTest(unittest.TestCase):
                 unittest.mock.call(snapshot, target), unittest.mock.call(snapshot, target),
                 unittest.mock.call('https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/pcre2/10.42-4ubuntu2/'
                                    'pcre2_10.42.orig.tar.bz2', target)])
+            # A 5xx outage on every transport retries the whole list after bounded waits.
+            outage = transport.urllib.error.HTTPError(snapshot, 503, 'Service Unavailable', None, None)
+            direct.reset_mock()
+            direct.side_effect = [outage] * 6 + [None]
+            with patch.object(transport.time, 'sleep') as wait:
+                transport.retrieve(snapshot, target, ('pcre2', '10.42-4ubuntu2'))
+            self.assertEqual(direct.call_count, 7)
+            self.assertEqual(wait.call_args_list, [unittest.mock.call(60), unittest.mock.call(180)])
+            direct.reset_mock()
+            direct.side_effect = outage
+            with patch.object(transport.time, 'sleep'), self.assertRaises(transport.urllib.error.HTTPError):
+                transport.retrieve(snapshot, target, ('pcre2', '10.42-4ubuntu2'))
+            self.assertEqual(direct.call_count, 9)
+            # A non-5xx failure is final after the first pass.
+            direct.reset_mock()
+            direct.side_effect = transport.urllib.error.HTTPError(snapshot, 404, 'Not Found', None, None)
+            with patch.object(transport.time, 'sleep') as wait, self.assertRaises(transport.urllib.error.HTTPError):
+                transport.retrieve(snapshot, target, ('pcre2', '10.42-4ubuntu2'))
+            self.assertEqual(direct.call_count, 3)
+            wait.assert_not_called()
         # Other snapshot paths keep the original URL as the only transport.
         other = 'https://snapshot.ubuntu.com/ubuntu/dists/noble/Release'
         with patch.dict(transport.os.environ, {'GITHUB_ACTIONS':'true'}, clear=True), \
