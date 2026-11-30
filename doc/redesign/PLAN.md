@@ -1,6 +1,40 @@
 # VLC redesign stages and reconciliation
 
-**30 November weekly maintenance: M20 ACTIVE — normal 1.1.17 integration.**
+**30 November weekly maintenance: M20 COMPLETE — normal 1.1.17 published, independently verified and deployed.**
+
+Normal [redesign-v1.1.17](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.17) is Latest
+with all 35 assets, tag target and compiled application source `49d2fb34`, integrated upstream
+`c5d6cdb8` (128 commits) and Windows MPV `3c84a3ba`. All 35 public assets were downloaded again and
+SHA256 verified (`verification/public-artifact-readback.json`); a name scan of 28,542 zip members
+found no private Dolby Vision clip or receipt. Upstream's 29 November clock and pause rework
+(`f5142f23919`..`2db16fa53d6`, 28 commits) is held back: it advances media ~50-57x real time
+(reproduced locally and on upstream nightly c5d6cdb8). `b52e25f32cd` reverts it and `49d2fb34b3e`
+restores the fork's 1.1.16 paused-reset clock and es_out fixes that two of those commits had
+replaced; Windows run121 measures 0.93 media/wall and the paused-seek check equals 1.1.16.
+Artifact producers, each with the application source identical to `49d2fb34`:
+- Windows: normal run121 (workflow 8573a822, exit 0, OOM 0) and installer (e845557e); portable,
+  symbols and source packaged from `49d2fb34` itself. Sandbox installer lifecycle and installed
+  VLC-native, MPV-native, MPV DV5 and DV8.1 playback passed.
+- linux-x86_64 46464053596, linux-aarch64 46464061104, macos-arm64 46464069374 (second attempt;
+  the first was never allocated a hosted runner) from `49d2fb34`.
+- macos-intel 46476350182 from tooling-only `d6ed4208`: run 46464075241 lost freetype to a
+  SourceForge timeout, so `source_transport.py` now retries the same URL on hosted CI after a
+  connection failure or 5xx (60 s, then 180 s; the pinned checksum still decides). A same-SHA rerun
+  would hit "Package directory already exists" from the cache the failed run saved.
+- Linux on Ubuntu 24.04's Qt 6.4 needed guards for upstream QML (bd19cddc, 98ce774a, d3be19f8) and
+  archived noble source pins; CI source retrieval falls back across runner mirrors and Launchpad.
+Deployed to `D:/Tools/Modern VLC` from the public read-back portable ZIP (1653 files verified,
+packaged mtimes kept, no stale plugins cache, live `portable/` profile and HKCU open commands kept).
+The 1.1.17 cohort is promoted in build-retention.json (verify-retained-build-1.1.17.py passed:
+run121, next122 absent, 410 coherent plugins); its Windows mirror is
+`scratch-share/delivered-1.1.17-49d2fb34`. Local releases are 1.1.16 and 1.1.17, each with only the
+portable ZIP, SHA256SUMS and manifest. Superseded run119/run120 outputs (transaction 177513c7,
+10.9 GB), then 1.1.15, the previous deploy tree, the 1.1.16 mirror, local 1.1.17 package copies
+and task scratch (transaction 2d8f557f, 62,327 entries, 32.2 GB) were retired. Native ext4
+residuals (upstream-1.1.16-af59bc42 runtime/symbols) stay inventoried under the existing M6
+boundary.
+
+Original M20 scope:
 
 Requirements: R62 and R111–R113, with every delivered interface, playback, profile and
 runtime-provenance contract preserved. Branch `claude/weekly-upstream-20261130` starts

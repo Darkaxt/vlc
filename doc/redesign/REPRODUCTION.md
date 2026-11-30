@@ -1,5 +1,56 @@
 # Desktop reproduction and recovery
 
+## Weekly1.1.17 continuation (30 November)
+
+M20 is COMPLETE; read PLAN for closure. Normal1.1.17 (source 49d2fb34, upstream c5d6cdb8,
+Windows MPV 3c84a3ba) is published and deployed. The retained Windows cohort is pipeline121
+(`/toolchain/scratch/upstream-1.1.17-49d2fb34/runtime`, symbols `...-49d2fb34-symbols`;
+canonical pipeline still `/scratch/preview-1.1.8/compilation`, next122 must be absent). Host
+mirror is `D:/VLC-Redesign/build/windows-x64/scratch-share/delivered-1.1.17-49d2fb34`; the
+read-only helper is `verify-retained-build-1.1.17.py` (Python3.11, no arguments). Darkaxt/mpv
+3c84a3ba defaults its render API to `gpu-next`; Windows requests `MPV_RENDER_RENDERER_GPU`
+explicitly so the qualified Dolby Vision path is unchanged.
+
+Upstream clock rework held back: upstream `f5142f23919`..`2db16fa53d6` (28 commits committed
+2026-11-29) makes the core advance media time ~50-57x real time at rate 1, even in plain
+playback (upstream nightly c5d6cdb8: 57x; a75e766d: 0.93x). The fork reverts the whole series in
+b52e25f32cd. Two of those upstream commits (30b4cdacc8f keep pause date on reset, ac7e3410ccd
+PCR while paused) had replaced the fork's own 1.1.16 fixes in the same lines, so the revert removed
+them too and `test_input_clock` failed (paused output reset=1: shift 0, expected 20 s); 49d2fb34b3e
+restores the 1.1.16 code, and clock/es_out/decoder/aout dec now equal 1.1.16. On the next sync, check whether upstream fixed it before dropping the revert: play
+a 600 s fixture through rc (`--intf dummy --extraintf rc`, dummy aout/vout) and compare
+`get_time` against wall time. Symptom in CI: the Linux/macOS UI test hangs at
+`handover-subtitle-selected` because VLC hit end of media before the MPV handover.
+
+Windows packaging guard: `release_source.py` PACKAGING_FILES rejects producer deltas outside
+packaging-only files (build-native.py is not one). When tooling commits follow the application
+commit, package from a detached worktree at the application commit instead of widening the
+guard. A pinned tooling file changed after `build-prepare` makes the gate refuse with
+SOURCE_CHANGED; close that ticket with evidence and renew it (`renew_closed_ticket` in the
+readiness receipt) rather than renaming stages.
+
+macOS Intel was packaged from d6ed4208 (49d2fb34 plus a bounded retry of transient CI source
+downloads in `source_transport.py`) after SourceForge timed out on freetype. A rerun at the same
+SHA cannot work: the failed run already saved `packages/<sha>/Modern VLC.app` into the cache, which
+the next run restores, and `package_mac` refuses an existing package directory. A tooling-only
+commit gives the package a new generation; the staging allow-list accepts only packaging tooling.
+
+CI notes for the next run (in addition to the 1.1.16 notes below):
+- Ubuntu 24.04 ships Qt 6.4: upstream QML using Qt 6.8-only properties (Popup `popupType`),
+  `for...of` over QML lists, or `source.status` on a possibly-null texture provider fails to
+  load the interface on Linux. Guard them (see bd19cddc, 98ce774a, d3be19f8).
+- Hosted runner images lag noble-updates. An installed runner library whose noble update was
+  superseded after the image was built is absent from current Sources, so the source collector
+  needs an archived pin in `native-inputs.json` `linux_archived_sources` (1.1.17 added alsa-lib,
+  krb5, libssh, speex and two sqlite3 versions). Compare the previous release's SOURCE-INDEX
+  packages with Launchpad `getPublishedSources` dates after the runner image date to find them.
+- snapshot.ubuntu.com, Launchpad's librarian and archive/security.ubuntu.com return
+  intermittent 5xx. On hosted CI `source_transport.py` retries snapshot and falls back to
+  Launchpad for named archived pins; `install-ci-dependencies.sh` points deb-src at the
+  runner's own `mirror+file:/etc/apt/apt-mirrors.txt` with `Acquire::Retries 5`, and
+  `collect-native-sources.py` resolves that mirror list to its first HTTPS mirror. The pinned
+  checksum still decides acceptance.
+
 ## Weekly1.1.16 continuation (23 November)
 
 M19 is COMPLETE; read PLAN for closure. Normal1.1.16 (source af59bc42, upstream391a3bf8,
