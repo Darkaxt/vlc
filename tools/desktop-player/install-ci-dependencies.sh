@@ -17,7 +17,13 @@ Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 SOURCES
     if [[ $(uname -m) == aarch64 ]]; then
         sudo sed -i 's|archive.ubuntu.com/ubuntu|ports.ubuntu.com/ubuntu-ports|' /etc/apt/sources.list.d/modern-vlc-build.sources
+    elif [[ -f /etc/apt/apt-mirrors.txt ]]; then
+        # Index sources from the runner's own mirror list, as its binary packages are;
+        # archive.ubuntu.com alone is unreachable from hosted runners during Canonical outages.
+        sudo sed -i 's|https://archive.ubuntu.com/ubuntu/|mirror+file:/etc/apt/apt-mirrors.txt|' /etc/apt/sources.list.d/modern-vlc-build.sources
     fi
+    # Retry transient mirror failures (503s, connection resets) instead of failing the build.
+    echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-modern-vlc-retries >/dev/null
     sudo apt-get update
     sudo apt-get -y build-dep vlc
     sudo apt-get install -y meson ninja-build nasm python3-jinja2 python3-mako \
