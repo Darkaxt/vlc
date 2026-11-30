@@ -36,8 +36,13 @@ ToolTipExt {
     x: _x
     y: _pos.y - (implicitHeight + arrowArea.implicitHeight + VLCStyle.dp(7.5, VLCStyle.scale))
 
-    popupType: Qt.platform.pluginName.startsWith("wayland") ? T.Popup.Item
-                                                            : T.Popup.Window
+    // `popupType` exists only from Qt 6.8; Qt 6.2-6.7 (e.g. Ubuntu 24.04's 6.4) keep the
+    // in-window popup instead of failing to load the whole interface.
+    Component.onCompleted: {
+        if (pointingTooltip.popupType !== undefined)
+            pointingTooltip.popupType = Qt.platform.pluginName.startsWith("wayland") ? 0 /* Popup.Item */
+                                                                                    : 1 /* Popup.Window */
+    }
 
     readonly property real _x: _pos.x - (width / 2)
     property point pos

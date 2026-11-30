@@ -97,7 +97,7 @@ T.ToolTip {
             })
         }
 
-        readonly property real maxContentWidth: (control.popupType === T.Popup.Window)
+        readonly property real maxContentWidth: (control.popupType === 1 /* Popup.Window, Qt 6.8+ */)
             ? Screen.desktopAvailableWidth
             : Window.width
 
