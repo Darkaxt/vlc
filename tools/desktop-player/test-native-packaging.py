@@ -2224,8 +2224,8 @@ class NativePackagingTest(unittest.TestCase):
         placebo = '-L/pinned/lib -lplacebo -lSPIRV -lMachineIndependent'
         with patch.object(build_module.platform, 'system', return_value='Darwin'), \
                 patch.object(build_module.subprocess, 'check_output', side_effect=[original, placebo]), \
-                patch.object(build_module, 'output', return_value='/selected SDK/MacOSX.sdk'):
-            flags = build_module.native_make_flags(work, {})
+                patch.object(build_module, 'output', return_value='/selected SDK/MacOSX.sdk'),                 patch.object(build_module, 'qt_metatypes_flags', return_value=[]):
+            flags = build_module.native_make_flags(work, {}, Path('/unused'))
         self.assertEqual(flags[0], 'PLAYER_MPV_CPPFLAGS=-DVLC_MPV_RUNTIME_IDENTITY')
         self.assertEqual(build_module.shlex.split(flags[1].removeprefix('NCURSES_LIBS=')),
             ['-L/pinned/lib', '-lncursesw', '-isysroot', '/selected SDK/MacOSX.sdk', '-lm'])
@@ -2233,6 +2233,28 @@ class NativePackagingTest(unittest.TestCase):
         self.assertEqual(record['ncurses_pkgconfig_libs'], original)
         self.assertEqual(build_module.shlex.split(flags[2].removeprefix('LIBPLACEBO_LIBS=')),
             ['-L/pinned/lib', '-lplacebo', '-lSPIRV', '-lMachineIndependent', '-lc++'])
+
+    def test_qt_metatypes_fall_back_to_the_pre_6_5_library_directory(self):
+        spec = importlib.util.spec_from_file_location('native_build', HERE / 'build-native.py')
+        build_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(build_module)
+        work = Path(sys.argv_scratch) / ('qt-metatypes-' + uuid.uuid4().hex)
+        archdata, libraries, build = work / 'archdata', work / 'lib', work / 'build'
+        for path in (archdata / 'metatypes', libraries / 'metatypes', build):
+            path.mkdir(parents=True)
+        (build / 'Makefile').write_text('QMAKE6 = /usr/bin/qmake6\nQT_ARCHDATA_DIRECTORY = ' + str(archdata) + '\n')
+        (libraries / 'metatypes/qt6core_none_metatypes.json').write_text('[]')
+        with patch.object(build_module.subprocess, 'check_output', return_value=str(libraries) + '\n') as query:
+            self.assertEqual(build_module.qt_metatypes_flags(build, {}),
+                             ['QT_METATYPES_DIR=' + str(libraries / 'metatypes')])
+        self.assertEqual(query.call_args.args[0], ['/usr/bin/qmake6', '-query', 'QT_INSTALL_LIBS'])
+        (archdata / 'metatypes/qt6core_metatypes.json').write_text('[]')
+        self.assertEqual(build_module.qt_metatypes_flags(build, {}), [])
+        (archdata / 'metatypes/qt6core_metatypes.json').unlink()
+        (libraries / 'metatypes/qt6core_none_metatypes.json').unlink()
+        with patch.object(build_module.subprocess, 'check_output', return_value=str(libraries) + '\n'):
+            with self.assertRaises(RuntimeError):
+                build_module.qt_metatypes_flags(build, {})
 
     def test_bootstrap_cache_restores_generated_bytes_and_exact_mtime(self):
         spec = importlib.util.spec_from_file_location('native_build', HERE / 'build-native.py')

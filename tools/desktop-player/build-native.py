@@ -328,8 +328,21 @@ def prepare_bootstrap_sources(work, build, env, previous):
     return tracked
 
 
-def native_make_flags(work, env):
-    flags = ['PLAYER_MPV_CPPFLAGS=-DVLC_MPV_RUNTIME_IDENTITY']
+def qt_metatypes_flags(build, env):
+    """Qt before 6.5 installs its metatypes under the library directory, not archdata."""
+    values = dict(re.findall(r'^(QMAKE6|QT_ARCHDATA_DIRECTORY) = (.*)$', (build / 'Makefile').read_text(), re.M))
+    if not values.get('QT_ARCHDATA_DIRECTORY') or any(
+            (Path(values['QT_ARCHDATA_DIRECTORY']) / 'metatypes').glob('*.json')):
+        return []
+    libraries = Path(subprocess.check_output([values['QMAKE6'], '-query', 'QT_INSTALL_LIBS'],
+                                             text=True, env=env).strip()) / 'metatypes'
+    if not any(libraries.glob('*.json')):
+        raise RuntimeError('Qt metatypes are in neither the archdata nor the library directory')
+    return ['QT_METATYPES_DIR=' + str(libraries)]
+
+
+def native_make_flags(work, env, build):
+    flags = ['PLAYER_MPV_CPPFLAGS=-DVLC_MPV_RUNTIME_IDENTITY', *qt_metatypes_flags(build, env)]
     if platform.system() == 'Darwin':
         # Upstream's prebuilt ncurses .pc embeds its producer's -isysroot.
         # Keep its exact libraries, but bind the consumer link to this runner's
@@ -681,7 +694,7 @@ def main():
         run(ROOT / 'configure', *flags, cwd=build, env=env)
         binding.write_text(config)
     try:
-        make_flags = native_make_flags(work, env)
+        make_flags = native_make_flags(work, env, build)
         if native_mac:
             image_rules = image_dependencies.mac_link_rules(image_work, contrib)
             archive_rules = image_dependencies.mac_link_rules(archive_work, contrib, archive_only=True)
