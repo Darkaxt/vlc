@@ -1,6 +1,25 @@
 # VLC redesign stages and reconciliation
 
-**7 December weekly maintenance: M21 ACTIVE — normal 1.1.18 integration.**
+**7 December weekly maintenance: M21 COMPLETE — normal 1.1.18 published, independently verified and deployed.**
+
+Normal [redesign-v1.1.18](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.18) is Latest
+with all 35 assets, tag target and compiled application source `331356bb`, integrated upstream
+`277d9be7` (230 commits since `c5d6cdb8`) and Windows MPV `b439f4a9`. All 35 public assets were
+downloaded again and SHA256 verified with the tag checked exact
+(`verification/public-artifact-readback.json`, `published-tag.json`); a name scan of 28,558 zip
+members found no private Dolby Vision clip or receipt (`verification/private-name-scan.json`).
+Producers: Windows run125 (workflow e706ddfc, 417 PE, 410 plugins, OOM 0), installer attempt 3
+(`eb7a1b45`), portable/symbols/source packaged by `74b476ec`; macos-arm64 47780681670 (`570ca4e4`),
+macos-intel 47783810136 (`81e1cb0c`), linux-x86_64 47797525960 (`e61655b9`), linux-aarch64
+47797531566 (qualified at `e61655b9`, package generated at `083532790f` by run 47792608158). The
+manifest records each producer and the clock revert stays (0.93 media/wall). Deployed to
+`D:\Tools\Modern VLC` (1,672 files verified against FILE-MANIFEST, portable profile carried, headless
+dummy quit logs no stale plugins cache, HKCU open commands unchanged); retention promoted to 1.1.18.
+Cleanup: 37.0 GB of spent Windows candidates, scratch and the previous deployed tree (transaction
+`97da967c`, 0 residuals), 2.2 GB of share/Sandbox scratch, the 1.1.16 release folder (1.33 GB) and
+8.49 GB of superseded native candidates in the distro (gated `native-trim-apply-1.1.18.py`, ticket
+`cd685b04`, 20 directories, FITRIM run); receipts in `releases/1.1.18/verification/final-cleanup`.
+blockers = 0, tracked_deferrals = 0. The historical M21 integration record follows.
 
 Requirements: R62 and R111–R113, with every delivered interface, playback, profile and
 runtime-provenance contract preserved. Branch `claude/weekly-upstream-20261207` starts from
