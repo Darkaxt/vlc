@@ -80,6 +80,15 @@ for executable in vlc.exe vlc-cache-gen.exe vlc-preparser.exe; do
     x86_64-w64-mingw32-strip --strip-debug \
         -o "$runtime/$executable" "$build_root/bin/.libs/$executable"
 done
+# Upstream's metatypes rule (69399c18) makes moc fail on a missing .moc.cpp.json.
+# Retained moc outputs from before --output-json was enabled have none; remove
+# them so make regenerates each output together with its JSON.
+qt_build="$build_root/modules/gui/qt"
+if grep -q '^am__append_[0-9]* = --output-json$' "$qt_build/Makefile"; then
+    find "$qt_build" -name '*.moc.cpp' | while read -r moc_output; do
+        test -f "$moc_output.json" || rm -f "$moc_output"
+    done
+fi
 # Make does not track changed command-line preprocessor flags. Persist their
 # exact signature and invalidate guarded sources once on a change. Keeping the
 # mtimes after a failed make lets an identical retry reuse completed objects;

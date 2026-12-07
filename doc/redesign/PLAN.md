@@ -77,6 +77,16 @@ Linux CI runs failed collecting sources: Noble superseded expat `2.6.1-2ubuntu0.
 runner's installed build) on 1 December, so `native-inputs.json` pins its archived source from
 snapshot `20261128T000000Z` (0b75d1ed). Run124 is the third and last correction on this ticket.
 
+Run124 (attempt 6, workflow `f0486aa1`) FAILED, exit 2 in the `player` step, no OOM, peak 1.69 GB:
+configure now passed with the overlay presets and libvlccore, libvlc and the executables built,
+then the Qt `dialogs/metatypes.stamp` rule stopped on a missing `bookmarks.moc.cpp.json`.
+Upstream `3845bfc7` activates the metatypes/qmltypes chain and `69399c18` makes it fail on any
+missing moc JSON; the retained tree held 153 `.moc.cpp` outputs, only 10 with JSON, generated
+before `--output-json` applied. Correction: `build-player.sh` removes retained `.moc.cpp` outputs
+without JSON when the Qt Makefile passes `--output-json`, so make regenerates both, and
+`qt-objects.mk` passes `$(MOC_EXTRA_ARGS)` to its player-controller moc rule. With three
+corrections used, ticket `5ca405ae` is closed and renewed for run125.
+
 **30 November weekly maintenance: M20 COMPLETE — normal 1.1.17 published, independently verified and deployed.**
 
 Normal [redesign-v1.1.17](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.17) is Latest

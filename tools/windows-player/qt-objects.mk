@@ -8,4 +8,4 @@ qt-player-objects: $(BUILT_SOURCES) $(libqt_plugin_la_OBJECTS) $(libqt_plugin_la
 # existing native generator/flags; keep unchanged source-header mtimes intact.
 .PHONY: qt-regenerate-player-moc
 qt-regenerate-player-moc:
-	$(moc_verbose)$(MOC) $(MOC_CPPFLAGS) -o player/player_controller.moc.cpp $(srcdir)/player/player_controller.hpp
+	$(moc_verbose)$(MOC) $(MOC_CPPFLAGS) -o player/player_controller.moc.cpp $(srcdir)/player/player_controller.hpp $(MOC_EXTRA_ARGS)
