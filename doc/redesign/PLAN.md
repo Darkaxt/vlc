@@ -52,6 +52,17 @@ The packaging regressions pass (94). Unexecuted: the Windows run122 build (drive
 verification, the clock-rate check, packaging, the Sandbox acceptance and the four CI targets.
 Blockers: none known. Tracked deferrals: none.
 
+Run122 (ticket `5ca405ae`, attempt 1, workflow `2ded3d10`) FAILED, exit 1, no OOM, peak 2.24 GB:
+MPV b439f4a9 built (`libmpv-2.dll` `4dbad592…`) and its notices regenerated, the medialibrary
+and runtime steps passed, then `upstream-codecs` stopped with `PermissionError` executing
+libiconv's `source/configure`: the overlay extraction wrote members with `write_bytes`, dropping
+their executable modes. Correction: `build-upstream-codecs.py` sets 0755 for every archive member
+with an executable bit and restores those modes in already prepared homes (libiconv 1.19.1 was
+prepared by run122). Driver `upstream-1.1.18-r2-normal.py` reuses the run122 MPV tree and
+notices and runs the full normal pipeline as run123 into a fresh candidate (build-correct on the
+original ticket). The macOS Intel CI run 47780686165 failed on a DNS error fetching the VideoLAN
+contrib archive; `build-native.py` now retrieves through `source_transport.retrieve` (81e1cb0c).
+
 **30 November weekly maintenance: M20 COMPLETE — normal 1.1.17 published, independently verified and deployed.**
 
 Normal [redesign-v1.1.17](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.17) is Latest

@@ -225,6 +225,7 @@ def main():
                     else:
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_bytes(tar.extractfile(item).read())
+                        target.chmod(0o755 if item.mode & 0o111 else 0o644)
             for name in patches[component]:
                 patch = rules_dir / name
                 if component in fuzzy_patches:
@@ -243,6 +244,14 @@ def main():
                 (source / 'README').touch()
             marker.write_text(json.dumps(identity, indent=2) + '\n')
         assert json.loads(marker.read_text()) == identity
+        # Homes prepared before archive modes were kept need their executable scripts restored.
+        with tarfile.open(archive) as tar:
+            for item in tar:
+                parts = Path(item.name).parts
+                if item.isfile() and item.mode & 0o111 and len(parts) > 1:
+                    target = source.joinpath(*parts[1:])
+                    if target.is_file() and not target.stat().st_mode & 0o100:
+                        target.chmod(0o755)
         build.mkdir(exist_ok=True)
         autotools_env = dict(env, CC='x86_64-w64-mingw32-gcc -B' + str(crt) + '/',
             CXX='x86_64-w64-mingw32-g++ -B' + str(crt) + '/',
