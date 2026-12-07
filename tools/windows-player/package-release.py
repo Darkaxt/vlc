@@ -168,8 +168,9 @@ def main():
                 for consumer, link in item['consumer_links'].items():
                     if consumer == 'vlccore':
                         continue
-                    name = 'libqt_plugin.dll' if consumer == 'qt' else 'lib' + consumer + '_plugin.dll'
-                    linked = next(plugin for plugin in provenance['plugins'] if Path(plugin['file']).name == name)
+                    # Not 'name': that holds the package directory name used for the archives below.
+                    consumer_file = 'libqt_plugin.dll' if consumer == 'qt' else 'lib' + consumer + '_plugin.dll'
+                    linked = next(plugin for plugin in provenance['plugins'] if Path(plugin['file']).name == consumer_file)
                     assert linked['unstripped_sha256'] == link['unstripped_binary_sha256'], (item['library'], consumer)
                 continue
             # ebml and matroska both link into the mkv demuxer.
