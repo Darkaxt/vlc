@@ -1,5 +1,42 @@
 # Desktop reproduction and recovery
 
+## Weekly1.1.18 continuation (7 December)
+
+Read PLAN M21 for status. Normal1.1.18: application source 331356bb, upstream 277d9be7,
+Windows MPV b439f4a9. The retained Windows cohort is pipeline125
+(`/toolchain/scratch/upstream-1.1.18-331356bb/runtime`, symbols `...-331356bb-symbols`;
+canonical pipeline `/scratch/preview-1.1.8/compilation`, next126 must be absent). Host mirror is
+`D:/VLC-Redesign/build/windows-x64/scratch-share/delivered-1.1.18-331356bb`; the read-only
+helper is `verify-retained-build-1.1.18.py` (Python3.11, no arguments). It also verifies the
+multi-consumer overlays (rows with `consumer_links`).
+
+Contrib overlays with several consumers (FFmpeg, freetype, fribidi, gme, iconv, zvbi):
+- Extracting an overlay archive must keep executable modes (`build-upstream-codecs.py` sets
+  0755 for members with an executable bit); otherwise `configure` fails with PermissionError.
+- `configure.ac` prepends `${CONTRIB_DIR}/lib/pkgconfig` to `PKG_CONFIG_PATH`, so any module
+  not preset on the configure command line resolves the SDK `.pc`. `configure-player.py`
+  presets `*_CFLAGS`/`*_LIBS` for GME, FREETYPE, FRIBIDI, AVCODEC, AVFORMAT and SWSCALE from the
+  overlay `.pc` files and asserts that each names the overlay prefix.
+- Upstream 3845bfc7/69399c18 make the Qt metatypes chain fail on any missing `*.moc.cpp.json`.
+  A retained tree built before `--output-json` holds `.moc.cpp` without JSON; `build-player.sh`
+  removes those so make regenerates both.
+- `package-release.py` walks `consumer_links` for each such row; do not reuse the outer `name`
+  variable there (74b476ec).
+
+Installer driver: `package-installer-1.1.18.py` takes `--portable-manifest-sha256` (the packaged
+portable `FILE-MANIFEST.json`) and verifies every payload file, so dispatch it only after
+packaging. A build-correct re-pins every source file and checks without `inputs` depend on all
+pins: to correct only the installer after a packaging-only fix, dispatch from a worktree detached
+at the application commit so the pins (and the passed normal check) stay unchanged.
+
+Linux CI: Noble superseded more runner libraries in early December; 1.1.18 added archived pins
+for expat `2.6.1-2ubuntu0.7`, icu `74.2-1ubuntu3.1`, nghttp2 `1.59.0-1ubuntu0.4` and openssl
+`3.0.13-0ubuntu3.16` (snapshot `20261128T000000Z`). To find the next ones, collect the
+`apt-get source --print-uris` pins from a failed log and query Launchpad `getPublishedSources`
+for versions with no Published row. Noble's Qt 6.4.2 metatypes live under
+`/usr/lib/<triplet>/metatypes`; both `build-native.py` and `prepare-native-review.py` pass
+`QT_METATYPES_DIR` (via `native_build.qt_metatypes_flags`).
+
 ## Weekly1.1.17 continuation (30 November)
 
 M20 is COMPLETE; read PLAN for closure. Normal1.1.17 (source 49d2fb34, upstream c5d6cdb8,

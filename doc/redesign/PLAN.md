@@ -87,6 +87,33 @@ without JSON when the Qt Makefile passes `--output-json`, so make regenerates bo
 `qt-objects.mk` passes `$(MOC_EXTRA_ARGS)` to its player-controller moc rule. With three
 corrections used, ticket `5ca405ae` is closed and renewed for run125.
 
+Run125 (renewed ticket `865b6d8b`, attempt 1, workflow `e706ddfc`) PASSED, exit 0, no OOM, peak
+3.68 GB, on application source `331356bb`: 417 PE files, 410 plugins, every overlay consumer's
+link map verified. The retained-cohort check (`verify-retained-build-1.1.18.py`) now also hashes
+each multi-consumer overlay's archives, link maps and unstripped consumers (iconv, fribidi,
+freetype2, FFmpeg, gme, zvbi). The clock rate is 0.93 media/wall for plain play and paused seeks,
+as in 1.1.17 (`verification/windows/clock-rate-1.1.18.json`).
+
+Packaging first failed (7z: cannot find `libstream_out_chromaprint_plugin.dll`): the new
+multi-consumer loop in `package-release.py` reused the variable `name`, which holds the package
+directory name. `74b476ec` renames it; `release_source.PACKAGING_FILES` admits that file, so the
+packaging producer is `74b476ec` while the application source stays `331356bb`. Portable, 7z,
+symbols (417 PE) and corresponding source were packaged against the 1.1.17 baselines. Installer
+attempt 2 (workflow `0a4a8cf4`) FAILED: it was dispatched before packaging and could not read
+`BUILDINFO.json`. The correction (readiness r6) binds the packaged portable `FILE-MANIFEST.json`
+SHA256 as an explicit input and verifies every payload file against it; attempt 3 (workflow
+`eb7a1b45`) PASSED, exit 0, no OOM. Sandbox: the installer lifecycle (registered uninstaller,
+portable profile, extra user files, original VLC and newer registration preserved) and the
+installed VLC-native, MPV-native, MPV DV5 and DV8.1 playback passed.
+
+CI: macos-arm64 47780681670 passed from `570ca4e4`; macos-intel runs from `81e1cb0c` (the
+`source_transport` retrieval). Linux runs needed three more archived Noble source pins for
+runner libraries superseded in early December (icu `74.2-1ubuntu3.1`, nghttp2 `1.59.0-1ubuntu0.4`, openssl `3.0.13-0ubuntu3.16`; snapshot
+`20261128T000000Z`), and `prepare-native-review.py` now passes the same Qt metatypes directory as
+`build-native.py` (`QT_METATYPES_DIR`; Noble ships Qt 6.4.2 metatypes under
+`/usr/lib/<triplet>/metatypes`), since upstream's metatypes chain otherwise stops the review make
+(`e61655b9`, merged here).
+
 **30 November weekly maintenance: M20 COMPLETE — normal 1.1.17 published, independently verified and deployed.**
 
 Normal [redesign-v1.1.17](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.17) is Latest
