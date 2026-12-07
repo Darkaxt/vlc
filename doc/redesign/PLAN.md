@@ -112,7 +112,12 @@ runner libraries superseded in early December (icu `74.2-1ubuntu3.1`, nghttp2 `1
 `20261128T000000Z`), and `prepare-native-review.py` now passes the same Qt metatypes directory as
 `build-native.py` (`QT_METATYPES_DIR`; Noble ships Qt 6.4.2 metatypes under
 `/usr/lib/<triplet>/metatypes`), since upstream's metatypes chain otherwise stops the review make
-(`e61655b9`, merged here).
+(`e61655b9`, merged here). linux-x86_64 47797525960 built and packaged at `e61655b9`. linux-aarch64 47797531566 took the
+workflow's test-only repair path: it reused the unchanged normal package generated at `083532790f`
+(run 47792608158) and ran the full player and package checks on it. That run re-uploads only the
+assets it re-verified, so the symbols and corresponding source are staged from the generating run's
+artifact, bound by the byte-identical PACKAGE-STATUS (`stage-native-artifact.py --package-artifact`).
+macos-intel 47783810136 passed from `81e1cb0c`.
 
 **30 November weekly maintenance: M20 COMPLETE — normal 1.1.17 published, independently verified and deployed.**
 

@@ -36,6 +36,10 @@ for expat `2.6.1-2ubuntu0.7`, icu `74.2-1ubuntu3.1`, nghttp2 `1.59.0-1ubuntu0.4`
 for versions with no Published row. Noble's Qt 6.4.2 metatypes live under
 `/usr/lib/<triplet>/metatypes`; both `build-native.py` and `prepare-native-review.py` pass
 `QT_METATYPES_DIR` (via `native_build.qt_metatypes_flags`).
+A CI run that takes the test-only repair path (`review-reuse.json` non-null) uploads only the
+re-verified assets; stage the symbols and corresponding source from the generating run's artifact
+(`stage-native-artifact.py --package-artifact ID --package-run RUN`, which requires an identical
+PACKAGE-STATUS).
 
 ## Weekly1.1.17 continuation (30 November)
 
