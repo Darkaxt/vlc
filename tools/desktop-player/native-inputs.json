@@ -276,6 +276,54 @@
           "bytes": 64432
         }
       ]
+    },
+    {
+      "source_package": "nghttp2",
+      "version": "1.59.0-1ubuntu0.4",
+      "reason": "The installed runner library's update was superseded by 1.59.0-1ubuntu0.5 on 2026-12-02 and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "nghttp2-1.59.0-1ubuntu0.4-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/n/nghttp2/nghttp2_1.59.0-1ubuntu0.4.dsc",
+        "sha256": "2e88ef28abff157157454f097e50256dccafd071206623c0b9294e83457b919b"
+      },
+      "files": [
+        {
+          "id": "nghttp2-1.59.0-1ubuntu0.4-original",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/n/nghttp2/nghttp2_1.59.0.orig.tar.gz",
+          "sha256": "0dd5c980f1262ff5f03676fd99f46f250b66c842f7d864fa1ca9f8453e5f8868",
+          "bytes": 1055492
+        },
+        {
+          "id": "nghttp2-1.59.0-1ubuntu0.4-debian",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/n/nghttp2/nghttp2_1.59.0-1ubuntu0.4.debian.tar.xz",
+          "sha256": "f9f73792cc9c1b903dac7ab6742674e275cc8fb0489c536dba644baccc777119",
+          "bytes": 18840
+        }
+      ]
+    },
+    {
+      "source_package": "openssl",
+      "version": "3.0.13-0ubuntu3.16",
+      "reason": "The installed runner library's update was superseded by 3.0.13-0ubuntu3.18 on 2026-12-02 and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "openssl-3.0.13-0ubuntu3.16-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/o/openssl/openssl_3.0.13-0ubuntu3.16.dsc",
+        "sha256": "7d1e552a6f519836c352407e521bafdda7552ec6d1ba242968c35fc0e17f47b6"
+      },
+      "files": [
+        {
+          "id": "openssl-3.0.13-0ubuntu3.16-original",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/o/openssl/openssl_3.0.13.orig.tar.gz",
+          "sha256": "88525753f79d3bec27d2fa7c66aa0b92b3aa9498dafd93d7cfa4b3780cdae313",
+          "bytes": 15294843
+        },
+        {
+          "id": "openssl-3.0.13-0ubuntu3.16-debian",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/o/openssl/openssl_3.0.13-0ubuntu3.16.debian.tar.xz",
+          "sha256": "77893129922c917792dd187c2853fb36ce1c98597c442b42d8190252959b7f6c",
+          "bytes": 223332
+        }
+      ]
     }
   ],
   "macos_contrib_commit": "feb817abc85e257adb5cacdbad47a1e41bd43d83",
