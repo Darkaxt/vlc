@@ -28,6 +28,12 @@ for component, module, library in (('mpg123', 'libmpg123', 'libmpg123.a'),
     version = re.search(r'^' + component.upper() + r'_VERSION := ([0-9.]+)$',
         (args.source / 'contrib/src' / component / 'rules.mak').read_text(), re.M).group(1)
     codec_modules['ARCHIVE' if component == 'libarchive' else component.upper()] = (module, version, library)
+# Overlays with several consumers (other modules link them through LDFLAGS order):
+# configure variable -> (receipt pkg-config name, configure's module list).
+shared_codec_modules = {'GME': ('libgme', ['libgme']), 'FREETYPE': ('freetype2', ['freetype2']),
+    'FRIBIDI': ('fribidi', ['fribidi']), 'AVCODEC': ('libavcodec', ['libavcodec', 'libavutil']),
+    'AVFORMAT': ('libavcodec', ['libavformat', 'libavcodec', 'libavutil']),
+    'SWSCALE': ('libavcodec', ['libswscale'])}
 # Further static archives pulled in through a module's pkg-config Requires.
 codec_dependencies = {'MATROSKA': [('libebml', re.search(r'^EBML_VERSION := ([0-9.]+)$',
     (args.source / 'contrib/src/ebml/rules.mak').read_text(), re.M).group(1), 'libebml.a')]}
@@ -107,6 +113,16 @@ if not args.verify_only:
                         parts = [str(codecs / 'lib' / archive) if part == flag else part for part in parts]
                     value = shlex.join(parts)
                 config.append(key + '=' + value)
+        # configure.ac prepends the SDK contrib pkg-config directory to
+        # PKG_CONFIG_PATH, so multi-consumer overlays are bound explicitly too.
+        for variable, (receipt, modules) in shared_codec_modules.items():
+            version = subprocess.check_output(['pkg-config', '--modversion', receipt], env=env, text=True).strip()
+            assert version == built[receipt].get('pkg_config_version') or version == built[receipt]['version'], (receipt, version)
+            for suffix, option in (('_CFLAGS', '--cflags'), ('_LIBS', '--libs')):
+                key = variable + suffix
+                config = [entry for entry in config if not entry.startswith(key + '=')]
+                value = subprocess.check_output(['pkg-config', '--static', option, *modules], env=env, text=True).strip()
+                config.append(key + '=' + value)
     config = release_arguments(config)
     subprocess.run([str(args.source / 'configure'), *config], cwd=args.build, env=env, check=True)
 verify_release(args.build)
@@ -136,11 +152,12 @@ if codecs:
         libs = shlex.split(re.search(r'^' + variable + r'_LIBS = (.*)$', modules, re.M).group(1))
         for archive in [library, *(row[2] for row in codec_dependencies.get(variable, []))]:
             assert str(codecs / 'lib' / archive) in libs, (variable, libs)
-    # Multi-consumer overlays resolve through the codec pkg-config directory,
-    # which configure must have preferred over the SDK's for each module.
-    for variable in ('GME', 'FREETYPE', 'FRIBIDI', 'AVCODEC', 'AVFORMAT', 'AVUTIL', 'SWSCALE'):
+    # Multi-consumer overlays are bound to the codec pkg-config files above.
+    for variable in shared_codec_modules:
         libs = shlex.split(re.search(r'^' + variable + r'_LIBS = (.*)$', modules, re.M).group(1))
         assert libs[0] == '-L' + str(codecs / 'lib'), (variable, libs)
+        cflags = shlex.split(re.search(r'^' + variable + r'_CFLAGS = (.*)$', modules, re.M).group(1))
+        assert any(flag.startswith('-I' + str(codecs / 'include')) for flag in cflags), (variable, cflags)
     assert re.search(r'^MAD_CFLAGS = -I' + re.escape(str(codecs / 'include')), modules, re.M)
     assert re.search(r'^MAD_LIBS = -L' + re.escape(str(codecs / 'lib')) + r' -lmad$', modules, re.M)
 print('Verified the configured CRT, compiler flags and localization.' if args.verify_only else

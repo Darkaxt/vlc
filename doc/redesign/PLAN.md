@@ -63,6 +63,20 @@ notices and runs the full normal pipeline as run123 into a fresh candidate (buil
 original ticket). The macOS Intel CI run 47780686165 failed on a DNS error fetching the VideoLAN
 contrib archive; `build-native.py` now retrieves through `source_transport.retrieve` (81e1cb0c).
 
+Run123 (attempt 5, workflow `18875cfc`, correction 2 on `windows-normal-full`) FAILED, exit 1,
+no OOM, peak 2.17 GB: the medialibrary, runtime and `upstream-codecs` steps passed (all five
+overlays built, FFmpeg 9.1 in 608 s) and the codec notices regenerated, then `configure-player`
+asserted on `GME_LIBS`, which named the SDK contrib library directory. `configure.ac` prepends
+`${CONTRIB_DIR}/lib/pkgconfig` to `PKG_CONFIG_PATH`, so modules not preset on the command line
+(GME, FREETYPE, FRIBIDI, AVCODEC, AVFORMAT, SWSCALE) resolved the SDK `.pc` files. Correction:
+`configure-player.py` presets each of those `*_CFLAGS`/`*_LIBS` from the overlay `.pc` files
+(after checking the receipt version) and asserts every preset names the overlay prefix; the
+SDK and overlay majors match (avcodec 63, avutil 61, swscale 10, freetype 26), POSTPROC stays
+on the SDK and links the overlay avutil through the LDFLAGS order and the link-map check. The
+Linux CI runs failed collecting sources: Noble superseded expat `2.6.1-2ubuntu0.7` (still the
+runner's installed build) on 1 December, so `native-inputs.json` pins its archived source from
+snapshot `20261128T000000Z` (0b75d1ed). Run124 is the third and last correction on this ticket.
+
 **30 November weekly maintenance: M20 COMPLETE — normal 1.1.17 published, independently verified and deployed.**
 
 Normal [redesign-v1.1.17](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.17) is Latest
