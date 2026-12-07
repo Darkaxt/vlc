@@ -62,6 +62,8 @@ def configuration_sources_unchanged(source, previous):
         'contrib/src/medialibrary', 'contrib/src/mpg123', 'contrib/src/zvbi',
         'contrib/src/aom', 'contrib/src/mad', 'contrib/src/libarchive',
         'contrib/src/ebml', 'contrib/src/matroska', 'contrib/src/nfs', 'contrib/src/dav1d',
+        'contrib/src/iconv', 'contrib/src/gme', 'contrib/src/fribidi', 'contrib/src/freetype2',
+        'contrib/src/ffmpeg',
         'tools/windows-player/configure-player.py',
         'tools/windows-player/configure-upstream-player.sh',
         'tools/windows-player/release_profile.py']

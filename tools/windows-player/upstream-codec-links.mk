@@ -12,6 +12,15 @@ libarchive_plugin.la: $(upstream_codec_libdir)/libarchive.a $(upstream_codec_rec
 libmkv_plugin.la: $(upstream_codec_libdir)/libebml.a $(upstream_codec_libdir)/libmatroska.a $(upstream_codec_recipe)
 libnfs_plugin.la: $(upstream_codec_libdir)/libnfs.a $(upstream_codec_recipe)
 libdav1d_plugin.la: $(upstream_codec_libdir)/libdav1d.a $(upstream_codec_recipe)
+libgme_plugin.la: $(upstream_codec_libdir)/libgme.a $(upstream_codec_recipe)
+# Multi-consumer overlays (1.1.18): every module that links the archive relinks.
+libaribcaption_plugin.la liblibbluray_plugin.la: $(upstream_codec_libdir)/libfreetype.a $(upstream_codec_recipe)
+libfreetype_plugin.la libskins2_plugin.la: $(upstream_codec_libdir)/libfreetype.a $(upstream_codec_libdir)/libfribidi.a $(upstream_codec_recipe)
+liblibass_plugin.la: $(upstream_codec_libdir)/libfreetype.a $(upstream_codec_libdir)/libfribidi.a $(upstream_codec_libdir)/libiconv.a $(upstream_codec_recipe)
+libzvbi_plugin.la: $(upstream_codec_libdir)/libiconv.a
+libavcodec_plugin.la: $(upstream_codec_libdir)/libavcodec.a $(upstream_codec_libdir)/libavformat.a $(upstream_codec_libdir)/libavutil.a $(upstream_codec_recipe)
+libswscale_plugin.la: $(upstream_codec_libdir)/libswscale.a $(upstream_codec_libdir)/libavutil.a $(upstream_codec_recipe)
+libpostproc_plugin.la libsoxr_plugin.la libstream_out_chromaprint_plugin.la: $(upstream_codec_libdir)/libavutil.a $(upstream_codec_recipe)
 # Qt is built explicitly by build-player.sh. Build the flat module graph in
 # this make process: recursive "all" discards the extra -f makefile arguments.
 all-am: $(BUILT_SOURCES)

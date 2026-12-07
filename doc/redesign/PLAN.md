@@ -1,5 +1,57 @@
 # VLC redesign stages and reconciliation
 
+**7 December weekly maintenance: M21 ACTIVE — normal 1.1.18 integration.**
+
+Requirements: R62 and R111–R113, with every delivered interface, playback, profile and
+runtime-provenance contract preserved. Branch `claude/weekly-upstream-20261207` starts from
+master `44c0c043a8a` (M20 closure) and merges upstream master
+`277d9be723e2163abf03e629fa46596477a8cbee` (230 commits) through normal merge history
+(`90f0d79165f`). Two conflicts were resolved by hand:
+- `configure.ac`: the fork's `have_qt65` default and upstream's new `have_qt_quick_private`
+  default are both kept.
+- `PlayerView.qml`: the fork's preferHotkeys `Binding` stays. Upstream's `!controlBar.menu`
+  term (22e1294ead1) targets the stock ControlBar/TracksMenu; RedesignControlBar has no
+  `menu` property, so it does not apply.
+Upstream made no change to `src/clock`, `es_out.c`, `decoder.c` or the audio output decoder, so
+the 1.1.17 clock revert (`b52e25f3` + `49d2fb34`) stays; the plain-play clock rate is re-measured
+on the new build.
+
+Windows MPV moves from Darkaxt/mpv `3c84a3ba` to master
+`b439f4a9f4183909065c1a4449ac87550b19f4ef` (42 commits, plain branch, no AnimeJaNai). Its
+meson.build and public `include/` headers are unchanged, so the vendored headers, libplacebo
+`9fabf6d5` and FFmpeg `9a861e96` pins stay. Tarball SHA256 `d6208758…`.
+
+Upstream contrib version/security changes to libraries shipped plugins or libvlccore link:
+FFmpeg 9.0→9.1, freetype 2.14.3→2.15.0, fribidi 1.0.16→1.0.18, gme 0.6.5→0.6.6, libiconv
+1.18→1.19.1 and the zvbi GPL-2-only packet 8/30 and PDC removal. Windows binds each as an
+explicit source-built codec overlay from upstream's SHA-512 pinned archive with upstream's
+patches (zvbi in a new `-r2` home). These libraries have several consumers (consumers taken
+from the 1.1.17 link maps): `upstream-codec-links.mk` and the new
+`upstream-core-links.mk` bind every consumer (avcodec, avformat, swscale, postproc, soxr,
+chromaprint, the Qt interface, freetype, libass, skins2, aribcaption, bluray, zvbi, gme,
+libvlccore) to the overlay archives, and `verify-upstream-codec-links.py` checks each
+consumer's link map for the overlay member and the absence of the SDK copy. smb2 only gained
+`-DENABLE_LIBDCERPC=OFF` and has no Windows SDK library, so nothing is bound. macOS moves
+its prebuilt contrib pin to VideoLAN `feb817ab`, the last upstream contrib/CI change before
+`277d9be7`, which already contains every bump; Linux keeps its distribution libraries.
+
+Acceptance (unchanged from M20): Windows normal full build, link-map overlay verification,
+packaging against the 1.1.17 baselines, Sandbox installer lifecycle with VLC-native, MPV-native
+and DV playback, the four CI targets, publication as Latest with every asset read back,
+deployment to `D:/Tools/Modern VLC` and the release-storage retention.
+
+Ledger — source ready for validation (not verified) at the commit carrying this record: the
+merge, the MPV pin (source.json, build-mpv-runtime.sh), the five overlays and the zvbi-r2 home
+(build-upstream-codecs.py), consumer bindings (upstream-codec-links.mk, upstream-core-links.mk,
+build-player.sh), link verification (verify-upstream-codec-links.py), configure assertions,
+packaging checks (package-release.py, release_profile.py), source retrieval
+(prepare-upstream-sources.py), the macOS pin (native-inputs.json) and version 1.1.18
+(fork_release.hpp). All archives are staged and match upstream SHA512SUMS; every patch applies.
+The packaging regressions pass (94). Unexecuted: the Windows run122 build (driver
+`upstream-1.1.18-mpv-normal.py`: MPV b439f4a9 runtime, overlays, full normal pipeline), link-map
+verification, the clock-rate check, packaging, the Sandbox acceptance and the four CI targets.
+Blockers: none known. Tracked deferrals: none.
+
 **30 November weekly maintenance: M20 COMPLETE — normal 1.1.17 published, independently verified and deployed.**
 
 Normal [redesign-v1.1.17](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.17) is Latest

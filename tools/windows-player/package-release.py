@@ -25,16 +25,19 @@ def sha256(path):
 
 def verify_codec_sources(repo, commit, libraries, inventory):
     """Bind selected codec versions and archives to the delivered source revision."""
-    assert {item['library'] for item in libraries} == {'mpg123', 'zvbi', 'mad', 'aom', 'archive',
-                                                       'ebml', 'matroska', 'nfs', 'dav1d'}
+    assert {item['library'] for item in libraries} == {'iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'archive',
+                                                       'ebml', 'matroska', 'nfs', 'dav1d', 'gme',
+                                                       'fribidi', 'freetype2', 'ffmpeg'}
+    # contrib rules that do not name their version after the component
+    variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION'}
     overrides = {item['library']: item for item in inventory['vlc_dependency_overrides']}
     for item in libraries:
         component = 'libarchive' if item['library'] == 'archive' else item['library']
         def source(name):
             return subprocess.check_output(['git', '-C', str(repo), 'show',
                 commit + ':contrib/src/' + component + '/' + name], text=True)
-        version = re.search(r'^' + component.upper() + r'_VERSION := ([0-9.]+)$',
-            source('rules.mak'), re.M).group(1)
+        variable = variables.get(component, component.upper() + '_VERSION')
+        version = re.search(r'^' + variable + r' := ([0-9.]+)$', source('rules.mak'), re.M).group(1)
         assert item['version'] == version, component
         override = overrides[item['library']]
         sums = {line.split()[1]: line.split()[0] for line in source('SHA512SUMS').splitlines() if line.strip()}
@@ -159,6 +162,16 @@ def main():
         assert codecs['schema'] == 'vlc_redesign.upstream_codec_linkage.v1'
         patent = verify_codec_sources(repo, args.source_commit, codecs['libraries'], dependency_inventory)
         for item in codecs['libraries']:
+            if 'consumer_links' in item:
+                # Multi-consumer overlays: every linking plugin must be the
+                # delivered one; libvlccore is bound by its own link map.
+                for consumer, link in item['consumer_links'].items():
+                    if consumer == 'vlccore':
+                        continue
+                    name = 'libqt_plugin.dll' if consumer == 'qt' else 'lib' + consumer + '_plugin.dll'
+                    linked = next(plugin for plugin in provenance['plugins'] if Path(plugin['file']).name == name)
+                    assert linked['unstripped_sha256'] == link['unstripped_binary_sha256'], (item['library'], consumer)
+                continue
             # ebml and matroska both link into the mkv demuxer.
             module = item.get('plugin', item['library'])
             linked = next(plugin for plugin in provenance['plugins']

@@ -1197,9 +1197,12 @@ class NativePackagingTest(unittest.TestCase):
         scope = {'re': re, 'subprocess': subprocess}
         exec(compile(ast.Module(body=[function], type_ignores=[]), str(path), 'exec'), scope)
         libraries, overrides, archives = [], [], []
-        for component in ('mpg123', 'zvbi', 'mad', 'aom', 'libarchive', 'ebml', 'matroska', 'nfs', 'dav1d'):
+        variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION'}
+        for component in ('iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'libarchive', 'ebml', 'matroska',
+                          'nfs', 'dav1d', 'gme', 'fribidi', 'freetype2', 'ffmpeg'):
             folder = HERE.parents[1] / 'contrib/src' / component
-            version = re.search(r'^' + component.upper() + r'_VERSION := ([0-9.]+)$',
+            variable = variables.get(component, component.upper() + '_VERSION')
+            version = re.search(r'^' + variable + r' := ([0-9.]+)$',
                                 (folder / 'rules.mak').read_text(), re.M).group(1)
             filename, checksum = next((line.split()[1], line.split()[0])
                 for line in (folder / 'SHA512SUMS').read_text().splitlines()

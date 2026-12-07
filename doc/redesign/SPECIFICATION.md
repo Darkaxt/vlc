@@ -4,10 +4,10 @@ Version 1, registered 13 October 2026. Owner: Darkaxt. Upstream baseline: VLC ma
 
 ## Authority and current authorization
 
-30 November R62/R111–R113 weekly continuation (the Reframe weekly duty the owner
+7 December R62/R111–R113 weekly continuation (the Reframe weekly duty the owner
 requested on 18 November): integrate upstream master
-`c5d6cdb85e28613d90b61c75d351c2066d8b3377` and move the Windows MPV engine to plain
-Darkaxt/mpv master `3c84a3baa1bc1f29cdd806bf5954d165a6e46d53`, under the same
+`277d9be723e2163abf03e629fa46596477a8cbee` and move the Windows MPV engine to plain
+Darkaxt/mpv master `b439f4a9f4183909065c1a4449ac87550b19f4ef`, under the same
 five-platform release, source, symbol and license contracts. Upstream contrib security
 or version changes to libraries a shipped plugin links are bound through each
 platform's existing dependency path: the pinned VideoLAN archive on macOS, explicit

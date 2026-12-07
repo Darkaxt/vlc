@@ -73,6 +73,11 @@ def prepare_images(source, build, base, receipt):
         rules += ['vlc_qt_libs := $(filter-out -larchive %/libarchive.a,$(vlc_qt_libs)) ' +
                   shlex.join(archive['static_link_flags']),
                   'libqt_plugin.la: ' + str(library)]
+    # Updated archives the Qt plugin links through its static Qt/FFmpeg inputs.
+    for item in receipt.get('libraries', []):
+        for name, link in item.get('links', {}).items():
+            if 'qt' in link['consumers']:
+                rules.append('libqt_plugin.la: ' + str(Path(item['prefix']) / 'lib' / name))
     for row in targets:
         row['map'] = str(base / 'link-maps' / ('image-' + Path(row['target']).stem + '.map'))
         rules += [row['target'] + ': ' + ' '.join(map(str, libraries)) + ' ' + str(build / 'player-image-links.mk'),
@@ -83,6 +88,16 @@ def prepare_images(source, build, base, receipt):
         makefile.write_text(text)
     plan_path.write_text(json.dumps({'receipt_sha256': signature, 'targets': targets,
         'libraries': images['libraries'], 'makefile_sha256': sha(makefile)}, indent=2) + '\n')
+
+
+def consumer_artifacts(build, base, image_maps, consumer):
+    """Return the GNU linker map and unstripped DLL of one recorded consumer."""
+    if consumer == 'qt':
+        return image_maps['libqt_plugin.la'], build / 'modules/gui/qt/.libs/libqt_plugin.dll'
+    if consumer == 'vlccore':
+        return base / 'link-maps/vlccore.map', build / 'src/.libs/libvlccore.dll'
+    return (image_maps.get('lib' + consumer + '_plugin.la', base / 'link-maps' / (consumer + '.map')),
+            build / 'modules/.libs' / ('lib' + consumer + '_plugin.dll'))
 
 
 def main():
@@ -114,6 +129,22 @@ def main():
     for item in receipt['libraries']:
         library = Path(item['prefix']) / 'lib' / item['static_library']
         assert sha(library) == item['library_sha256']
+        if 'links' in item:
+            consumers = {}
+            for name, link in item['links'].items():
+                archive = Path(item['prefix']) / 'lib' / name
+                assert sha(archive) == link['sha256'], archive
+                old = '/work/build/contrib/x86_64-w64-mingw32/lib/' + name
+                for consumer in link['consumers']:
+                    link_map, binary = consumer_artifacts(args.build, base, image_maps, consumer)
+                    text = link_map.read_text(errors='strict')
+                    assert str(archive) + '(' in text, 'No archive member linked: ' + str(archive) + ' in ' + consumer
+                    assert old + '(' not in text, 'Old SDK archive selected: ' + name + ' in ' + consumer
+                    assert binary.is_file(), binary
+                    consumers.setdefault(consumer, {'link_map_sha256': sha(link_map),
+                        'unstripped_binary_sha256': sha(binary), 'archives': []})['archives'].append(name)
+            links.append(dict(item, consumer_links=consumers))
+            continue
         plugin_name = item.get('plugin', item['library'])
         link_map = image_maps.get('lib' + plugin_name + '_plugin.la',
                                   base / 'link-maps' / (plugin_name + '.map'))

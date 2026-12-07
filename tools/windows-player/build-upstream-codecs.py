@@ -10,6 +10,48 @@ import subprocess
 import tarfile
 
 
+# contrib rules.mak names whose version variable is not <COMPONENT>_VERSION.
+VERSION_VARIABLES = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION'}
+# Archives that the delivered VLC plugins/core actually link, per library cohort.
+# Each consumer's GNU linker map must select the overlay member and not the SDK's.
+MULTI_CONSUMERS = {
+    'iconv': {'libiconv.a': ['vlccore', 'libass', 'zvbi']},
+    'fribidi': {'libfribidi.a': ['freetype', 'libass', 'skins2']},
+    'freetype2': {'libfreetype.a': ['aribcaption', 'freetype', 'libass', 'libbluray', 'qt', 'skins2']},
+    'ffmpeg': {'libavcodec.a': ['avcodec', 'qt'], 'libavformat.a': ['avcodec', 'qt'],
+        'libavutil.a': ['avcodec', 'qt', 'swscale', 'postproc', 'soxr', 'stream_out_chromaprint'],
+        'libswscale.a': ['swscale']},
+}
+
+
+def pkg_static(path):
+    """Flatten private pkg-config fields as VideoLAN contrib's pkg-static.sh does."""
+    fields, order = {}, []
+    lines = path.read_text().splitlines()
+    for line in lines:
+        match = re.match(r'^(Libs|Requires)(\.private)?:\s*(.*)$', line)
+        if match:
+            fields.setdefault(match.group(1), []).append(match.group(3).strip())
+    output = []
+    for line in lines:
+        match = re.match(r'^(Libs|Requires)(\.private)?:', line)
+        if not match:
+            output.append(line)
+        elif match.group(1) not in order:
+            order.append(match.group(1))
+            output.append(match.group(1) + ': ' + ' '.join(item for item in fields[match.group(1)] if item))
+    path.write_text('\n'.join(output) + '\n')
+
+
+def contrib_version(rules, component):
+    text = rules.read_text()
+    if component == 'ffmpeg':
+        # The released archive is named by the major version alone.
+        assert re.search(r'^FFMPEG_VERSION := \$\(FFMPEG_MAJVERSION\)$', text, re.M)
+    variable = VERSION_VARIABLES.get(component, component.upper() + '_VERSION')
+    return re.search(r'^' + variable + r' := ([0-9.]+)$', text, re.M).group(1)
+
+
 def sha(path, algorithm='sha256'):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, algorithm).hexdigest()
@@ -89,18 +131,54 @@ def main():
         'zvbi': ['zvbi-ssize_max.patch', 'zvbi-fix-static-linking.patch', 'zvbi-win32.patch',
             'zvbi-fix-clang-support.patch', '0001-configure-hardcode-liconv-instead-of-the-full-path.patch',
             '0009-fix-Android-usage-of-pthread.patch',
-            '0001-fix-Windows-API-calls-when-UNICODE-is-defined.patch'],
+            '0001-src-remove-the-GPL-2-only-packet-8-30-and-PDC-code.patch'],
         # Upstream security fixes for the Matroska demuxer's parsers.
         'ebml': ['0001-EbmlBinary-use-readFully-to-read-the-data.patch'],
         'matroska': ['0001-KaxBlock-throw-an-exception-when-encountering-a-larg.patch'],
         'nfs': [],
         # Upstream AV1 decoder version update; VideoLAN carries no patches.
         'dav1d': [],
+        # Upstream 1.1.18 contrib version updates.
+        'iconv': ['bins.patch', '0001-Use-CreateFile2-in-UWP-builds.patch'],
+        'gme': [],
+        'fribidi': [],
+        'freetype2': ['0001-hvf-Add-tvOS-watchOS-and-visionOS-to-availability-ch.patch'],
+        'ffmpeg': ['dxva_vc1_crash.patch', 'h264_early_SAR.patch',
+            '0001-avcodec-dxva2-add-support-for-HEVC-RExt-DXVA-profile.patch',
+            '0001-avcodec-mpeg12dec-don-t-call-hw-end_frame-when-start.patch',
+            '0002-avcodec-mpeg12dec-don-t-end-a-slice-without-first_sl.patch',
+            '0001-fix-mf_utils-compilation-with-mingw64.patch',
+            '0011-avcodec-videotoolboxenc-disable-calls-on-unsupported.patch',
+            'avcodec-fix-compilation-visionos.patch',
+            '0001-swscale-jit-disable-VirtualProtect-usage-in-WUP-buil.patch'],
     }
+    # contrib applies patches with patch -fp1; libiconv 1.19.1 needs its fuzz.
+    fuzzy_patches = {'iconv'}
+    # A changed patch set for an unchanged release builds in a new home.
+    revisions = {'zvbi': '-r2'}
     # Static consumers that are not named after their library.
     consumers = {'ebml': ('mkv', ['modules/demux/mkv/mkv.cpp']),
         'matroska': ('mkv', ['modules/demux/mkv/mkv.cpp']),
-        'nfs': ('nfs', ['modules/access/nfs.c'])}
+        'nfs': ('nfs', ['modules/access/nfs.c']),
+        'gme': ('gme', ['modules/demux/gme.c']),
+        'iconv': (None, ['src/extras/libc.c', 'modules/codec/libass.c', 'modules/codec/zvbi.c']),
+        'fribidi': (None, ['modules/text_renderer/freetype/text_layout.c', 'modules/gui/skins2/src/ft2_font.cpp']),
+        'freetype2': (None, ['modules/text_renderer/freetype/freetype.h',
+            'modules/text_renderer/freetype/ftcache.c', 'modules/text_renderer/freetype/text_layout.c',
+            'modules/text_renderer/freetype/fonts/win32.c', 'modules/gui/skins2/src/ft2_bitmap.hpp',
+            'modules/gui/skins2/src/ft2_err.c', 'modules/gui/skins2/src/ft2_font.hpp',
+            'modules/codec/libass.c', 'modules/codec/arib/libaribcaption.c', 'modules/access/bluray.c']),
+        'ffmpeg': (None, ['modules/codec/avcodec/avcommon.h', 'modules/codec/avcodec/avcommon_compat.h',
+            'modules/codec/avcodec/avcodec.h', 'modules/codec/avcodec/chroma.h', 'modules/codec/avcodec/va.h',
+            'modules/codec/avcodec/va_surface.h', 'modules/codec/avcodec/directx_va.h',
+            'modules/codec/avcodec/audio.c', 'modules/codec/avcodec/avcodec.c', 'modules/codec/avcodec/chroma.c',
+            'modules/codec/avcodec/d3d11va.c', 'modules/codec/avcodec/directx_va.c', 'modules/codec/avcodec/dxva2.c',
+            'modules/codec/avcodec/encoder.c', 'modules/codec/avcodec/fourcc.c', 'modules/codec/avcodec/subtitle.c',
+            'modules/codec/avcodec/va.c', 'modules/codec/avcodec/video.c', 'modules/access/avio.h',
+            'modules/access/avio.c', 'modules/demux/avformat/avformat.c', 'modules/demux/avformat/demux.c',
+            'modules/demux/avformat/mux.c', 'modules/packetizer/avparser.h', 'modules/packetizer/avparser.c',
+            'modules/video_chroma/swscale.c', 'modules/video_filter/postproc.c',
+            'modules/gui/qt/player/embedded_subtitles.hpp'])}
     names = {'aom': ('libaom-{v}.tar.gz', 'libaom.a', 'aom'),
         'mad': ('libmad-{v}.tar.gz', 'libmad.a', 'mad'),
         'mpg123': ('mpg123-{v}.tar.bz2', 'libmpg123.a', 'libmpg123'),
@@ -108,18 +186,24 @@ def main():
         'ebml': ('libebml-{v}.tar.xz', 'libebml.a', 'libebml'),
         'matroska': ('libmatroska-{v}.tar.xz', 'libmatroska.a', 'libmatroska'),
         'nfs': ('libnfs-{v}.tar.gz', 'libnfs.a', 'libnfs'),
-        'dav1d': ('dav1d-{v}.tar.xz', 'libdav1d.a', 'dav1d')}
+        'dav1d': ('dav1d-{v}.tar.xz', 'libdav1d.a', 'dav1d'),
+        'iconv': ('libiconv-{v}.tar.gz', 'libiconv.a', None),
+        'gme': ('game-music-emu-{v}.tar.gz', 'libgme.a', 'libgme'),
+        'fribidi': ('fribidi-{v}.tar.xz', 'libfribidi.a', 'fribidi'),
+        'freetype2': ('freetype-{v}.tar.xz', 'libfreetype.a', 'freetype2'),
+        'ffmpeg': ('ffmpeg-{v}.tar.xz', 'libavcodec.a', 'libavcodec')}
     records = []
-    for component in ('mpg123', 'zvbi', 'mad', 'aom', 'ebml', 'matroska', 'nfs', 'dav1d'):
+    # iconv precedes zvbi, which compiles against its header.
+    for component in ('iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'ebml', 'matroska', 'nfs', 'dav1d',
+                      'gme', 'fribidi', 'freetype2', 'ffmpeg'):
         rules_dir = repo / 'contrib/src' / component
-        version = re.search(r'^' + component.upper() + r'_VERSION := ([0-9.]+)$',
-            (rules_dir / 'rules.mak').read_text(), re.M).group(1)
+        version = contrib_version(rules_dir / 'rules.mak', component)
         template, library, pc = names[component]
         archive = Path('/scratch/mpv-source-inputs') / template.format(v=version)
         expected = {line.split()[1]: line.split()[0] for line in
             (rules_dir / 'SHA512SUMS').read_text().splitlines() if line.strip()}[archive.name]
         assert sha(archive, 'sha512') == expected
-        home = base / (component + '-' + version)
+        home = base / (component + '-' + version + revisions.get(component, ''))
         source, build = home / 'source', home / 'build'
         identity = {'archive': archive.name, 'sha512': expected,
             'patches': {name: sha(rules_dir / name) for name in patches[component]}}
@@ -143,6 +227,11 @@ def main():
                         target.write_bytes(tar.extractfile(item).read())
             for name in patches[component]:
                 patch = rules_dir / name
+                if component in fuzzy_patches:
+                    with patch.open('rb') as stream:
+                        subprocess.run(['patch', '-fp1', '--no-backup-if-mismatch'], stdin=stream,
+                                       cwd=source, check=True)
+                    continue
                 subprocess.run(['git', 'apply', '--check', str(patch)], cwd=source, check=True)
                 subprocess.run(['git', 'apply', str(patch)], cwd=source, check=True)
             if component == 'zvbi':
@@ -155,15 +244,57 @@ def main():
             marker.write_text(json.dumps(identity, indent=2) + '\n')
         assert json.loads(marker.read_text()) == identity
         build.mkdir(exist_ok=True)
-        if component == 'zvbi':
+        autotools_env = dict(env, CC='x86_64-w64-mingw32-gcc -B' + str(crt) + '/',
+            CXX='x86_64-w64-mingw32-g++ -B' + str(crt) + '/',
+            AR='x86_64-w64-mingw32-gcc-ar', RANLIB='x86_64-w64-mingw32-gcc-ranlib',
+            CFLAGS='-O3 -g0 -DNDEBUG -I' + str(prefix / 'include') + ' -I' + str(sdk / 'include'),
+            CPPFLAGS='-I' + str(prefix / 'include') + ' -I' + str(sdk / 'include'),
+            LDFLAGS='-L' + str(crt) + ' -L' + str(prefix / 'lib') + ' -L' + str(sdk / 'lib') + ' -static-libgcc')
+        if component == 'iconv':
+            if not (build / 'Makefile').exists():
+                subprocess.run([str(source / 'configure'), '--host=x86_64-w64-mingw32',
+                    '--build=x86_64-linux-gnu', '--prefix=' + str(prefix), '--disable-shared', '--enable-static',
+                    '--disable-nls'], cwd=build, env=autotools_env, check=True)
+            for target in ([], ['install']):
+                subprocess.run(['make', '-j1', *target], cwd=build, env=autotools_env, check=True)
+        elif component == 'ffmpeg':
+            # The exact configuration VideoLAN's Windows contrib build recorded in
+            # the retained SDK's libavutil, with only the local paths/tools bound.
+            if not (build / 'ffbuild/config.mak').exists():
+                subprocess.run([str(source / 'configure'), '--prefix=' + str(prefix),
+                    '--enable-static', '--disable-shared',
+                    '--extra-ldflags=-L' + str(crt) + ' -L' + str(sdk / 'lib'),
+                    '--extra-cflags=-I' + str(sdk / 'include'),
+                    '--cc=x86_64-w64-mingw32-gcc -B' + str(crt) + '/', '--host-cc=gcc', '--host-cflags=-O2',
+                    '--host-cppflags=', '--pkg-config=pkg-config', '--disable-doc',
+                    '--disable-encoder=vorbis', '--disable-decoder=opus', '--enable-libgsm',
+                    '--enable-libopenjpeg', '--disable-debug', '--disable-avdevice', '--disable-devices',
+                    '--disable-avfilter', '--disable-filters', '--disable-protocol=concat', '--disable-bsfs',
+                    '--disable-bzlib', '--disable-libvpx', '--enable-bsf=vp9_superframe',
+                    '--disable-swresample', '--disable-iconv', '--disable-avisynth', '--disable-nvenc',
+                    '--disable-linux-perf', '--enable-libmp3lame', '--enable-cross-compile',
+                    '--disable-programs', '--cross-prefix=x86_64-w64-mingw32-', '--arch=x86_64',
+                    '--target-os=mingw32', '--enable-w32threads', '--disable-d3d12va', '--enable-dxva2',
+                    '--nm=x86_64-w64-mingw32-gcc-nm', '--ar=x86_64-w64-mingw32-gcc-ar',
+                    '--ranlib=x86_64-w64-mingw32-gcc-ranlib'], cwd=build, env=env, check=True)
+            subprocess.run(['make', '-j1'], cwd=build, env=env, check=True)
+            subprocess.run(['make', '-j1', 'install-libs', 'install-headers'], cwd=build, env=env, check=True)
+        elif component in ('fribidi', 'freetype2'):
+            options = {'fribidi': ['-Ddocs=false', '-Dbin=false', '-Dtests=false'],
+                'freetype2': ['-Dpng=disabled', '-Dbzip2=disabled', '-Dharfbuzz=disabled',
+                    '-Dbrotli=disabled']}[component]
+            if not (build / 'build.ninja').exists():
+                subprocess.run(['meson', 'setup', str(build), str(source), '--cross-file', str(meson_cross_path),
+                    '--prefix', str(prefix), '--libdir', 'lib', '--buildtype', 'release', '-Ddebug=false',
+                    '-Db_ndebug=true', '-Ddefault_library=static', *options, '--wrap-mode=nofallback'],
+                    env=env, check=True)
+            subprocess.run(['ninja', '-C', str(build), '-j1'], env=env, check=True)
+            subprocess.run(['meson', 'install', '-C', str(build), '--no-rebuild'], env=env, check=True)
+        elif component == 'zvbi':
             if not (source / 'configure').exists():
                 subprocess.run(['autoreconf', '-fiv', '-I', 'm4'], cwd=source, env=env, check=True)
-            zvbi_env = dict(env, CC='x86_64-w64-mingw32-gcc -B' + str(crt) + '/',
-                CXX='x86_64-w64-mingw32-g++ -B' + str(crt) + '/',
-                AR='x86_64-w64-mingw32-gcc-ar', RANLIB='x86_64-w64-mingw32-gcc-ranlib',
-                CFLAGS='-O3 -g0 -DNDEBUG -I' + str(sdk / 'include'),
-                CPPFLAGS='-I' + str(sdk / 'include'),
-                LDFLAGS='-L' + str(crt) + ' -L' + str(sdk / 'lib') + ' -static-libgcc')
+            # The overlay libiconv precedes the SDK's for this rebuilt release.
+            zvbi_env = autotools_env
             if not (build / 'Makefile').exists():
                 subprocess.run([str(source / 'configure'), '--host=x86_64-w64-mingw32',
                     '--build=x86_64-linux-gnu', '--prefix=' + str(prefix), '--disable-shared', '--enable-static',
@@ -190,7 +321,8 @@ def main():
                 'matroska': [],
                 'nfs': ['-DENABLE_TLS=OFF', '-DENABLE_TESTS=OFF', '-DENABLE_UTILS=OFF',
                     '-DENABLE_EXAMPLES=OFF', '-DENABLE_DOCUMENTATION=OFF'],
-                'mpg123': ['-DBUILD_LIBOUT123=OFF', '-DBUILD_PROGRAMS=OFF']}[component]
+                'mpg123': ['-DBUILD_LIBOUT123=OFF', '-DBUILD_PROGRAMS=OFF'],
+                'gme': ['-DENABLE_UBSAN=OFF']}[component]
             if not (build / 'CMakeCache.txt').exists():
                 subprocess.run(['cmake', '-S', str(source / 'ports/cmake' if component == 'mpg123' else source),
                     '-B', str(build), '-G', 'Ninja', '-DCMAKE_TOOLCHAIN_FILE=' + str(cross_path),
@@ -202,19 +334,45 @@ def main():
                 policy.verify_aom_release_flags((build / 'CMakeCache.txt').read_text())
             subprocess.run(['cmake', '--build', str(build), '--parallel', '1'], env=env, check=True)
             subprocess.run(['cmake', '--install', str(build)], env=env, check=True)
+        for pc_name in {'gme': ['libgme'], 'fribidi': ['fribidi'], 'freetype2': ['freetype2'],
+                        'ffmpeg': ['libavcodec', 'libavformat', 'libavutil', 'libswscale']}.get(component, []):
+            pkg_static(prefix / 'lib/pkgconfig' / (pc_name + '.pc'))
         pc_version = version
+        if component == 'freetype2':
+            # pkg-config reports the libtool version; the header names the release.
+            header = (prefix / 'include/freetype2/freetype/freetype.h').read_text()
+            assert '.'.join(re.search(r'^#define FREETYPE_' + part + r'\s+(\d+)', header, re.M).group(1)
+                            for part in ('MAJOR', 'MINOR', 'PATCH')) == version, header
+            pc_version = re.search(r'^Version:\s*(\S+)', (prefix / 'lib/pkgconfig/freetype2.pc').read_text(), re.M).group(1)
+        elif component == 'ffmpeg':
+            assert (prefix / 'include/libavutil/ffversion.h').read_text().count('"' + version + '"') == 1
+            numbers = {}
+            for text in ((source / 'libavcodec/version_major.h').read_text(), (source / 'libavcodec/version.h').read_text()):
+                numbers.update(re.findall(r'^#define LIBAVCODEC_VERSION_(MAJOR|MINOR|MICRO)\s+(\d+)', text, re.M))
+            pc_version = '.'.join(numbers[part] for part in ('MAJOR', 'MINOR', 'MICRO'))
+        elif component == 'iconv':
+            major, minor = map(int, version.split('.')[:2])
+            assert re.search(r'^#define _LIBICONV_VERSION 0x%04X\b' % (major << 8 | minor),
+                             (prefix / 'include/iconv.h').read_text(), re.M | re.I)
+            pc_version = None
         if component == 'nfs':
             # libnfs release tags differ from the library version its pkg-config reports.
             pc_version = re.search(r'AC_INIT\(\[libnfs\],\s*\[([0-9.]+)\]',
                 (source / 'configure.ac').read_text()).group(1)
-        pc_path = prefix / 'lib/pkgconfig' / (pc + '.pc')
-        assert re.search(r'^Version:\s*' + re.escape(pc_version) + r'\s*$', pc_path.read_text(), re.M), pc_path
+        if pc:
+            pc_path = prefix / 'lib/pkgconfig' / (pc + '.pc')
+            assert re.search(r'^Version:\s*' + re.escape(pc_version) + r'\s*$', pc_path.read_text(), re.M), pc_path
         assert (prefix / 'lib' / library).is_file()
         record = dict(identity, library=component, version=version, prefix=str(prefix),
             archive_sha256=sha(archive), static_library=library,
             library_sha256=sha(prefix / 'lib' / library), pkg_config=pc, pkg_config_version=pc_version)
         if component in consumers:
-            record['plugin'], record['source_consumers'] = consumers[component]
+            plugin, record['source_consumers'] = consumers[component]
+            if plugin:
+                record['plugin'] = plugin
+        if component in MULTI_CONSUMERS:
+            record['links'] = {name: {'sha256': sha(prefix / 'lib' / name), 'consumers': targets}
+                               for name, targets in MULTI_CONSUMERS[component].items()}
         if component == 'aom':
             record['release_flags'] = policy.verify_aom_release_flags((build / 'CMakeCache.txt').read_text())
             record['cmake_cache_sha256'] = sha(build / 'CMakeCache.txt')

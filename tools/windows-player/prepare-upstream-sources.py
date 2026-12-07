@@ -13,7 +13,7 @@ def main():
     parser.add_argument('--upstream-ref', required=True)
     parser.add_argument('--destination', required=True, type=Path)
     parser.add_argument('--receipt', required=True, type=Path)
-    parser.add_argument('--components', nargs='+', choices=['medialibrary', 'aom', 'mad', 'mpg123', 'zvbi', 'zlib', 'png', 'ebml', 'matroska', 'nfs', 'dav1d'], default=['medialibrary'])
+    parser.add_argument('--components', nargs='+', choices=['medialibrary', 'aom', 'mad', 'mpg123', 'zvbi', 'zlib', 'png', 'ebml', 'matroska', 'nfs', 'dav1d', 'iconv', 'gme', 'fribidi', 'freetype2', 'ffmpeg'], default=['medialibrary'])
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[2]
     revision = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', args.upstream_ref], text=True).strip()
@@ -31,7 +31,12 @@ def main():
         'ebml': ('EBML', 'libebml-{v}.tar.xz', 'https://dl.matroska.org/downloads/libebml/libebml-{v}.tar.xz'),
         'matroska': ('MATROSKA', 'libmatroska-{v}.tar.xz', 'https://dl.matroska.org/downloads/libmatroska/libmatroska-{v}.tar.xz'),
         'nfs': ('NFS', 'libnfs-{v}.tar.gz', 'https://github.com/sahlberg/libnfs/archive/libnfs-{v}.tar.gz'),
-        'dav1d': ('DAV1D', 'dav1d-{v}.tar.xz', 'https://download.videolan.org/pub/videolan/dav1d/{v}/dav1d-{v}.tar.xz')}
+        'dav1d': ('DAV1D', 'dav1d-{v}.tar.xz', 'https://download.videolan.org/pub/videolan/dav1d/{v}/dav1d-{v}.tar.xz'),
+        'iconv': ('LIBICONV', 'libiconv-{v}.tar.gz', 'https://ftp.gnu.org/gnu/libiconv/libiconv-{v}.tar.gz'),
+        'gme': ('GME', 'game-music-emu-{v}.tar.gz', 'https://github.com/libgme/game-music-emu/archive/refs/tags/{v}.tar.gz'),
+        'fribidi': ('FRIBIDI', 'fribidi-{v}.tar.xz', 'https://github.com/fribidi/fribidi/releases/download/v{v}/fribidi-{v}.tar.xz'),
+        'freetype2': ('FREETYPE2', 'freetype-{v}.tar.xz', 'https://download.savannah.gnu.org/releases/freetype/freetype-{v}.tar.xz'),
+        'ffmpeg': ('FFMPEG_MAJ', 'ffmpeg-{v}.tar.xz', 'https://ffmpeg.org/releases/ffmpeg-{v}.tar.xz')}
     records = []
     for component in args.components:
         def source(name):

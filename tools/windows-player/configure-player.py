@@ -136,6 +136,11 @@ if codecs:
         libs = shlex.split(re.search(r'^' + variable + r'_LIBS = (.*)$', modules, re.M).group(1))
         for archive in [library, *(row[2] for row in codec_dependencies.get(variable, []))]:
             assert str(codecs / 'lib' / archive) in libs, (variable, libs)
+    # Multi-consumer overlays resolve through the codec pkg-config directory,
+    # which configure must have preferred over the SDK's for each module.
+    for variable in ('GME', 'FREETYPE', 'FRIBIDI', 'AVCODEC', 'AVFORMAT', 'AVUTIL', 'SWSCALE'):
+        libs = shlex.split(re.search(r'^' + variable + r'_LIBS = (.*)$', modules, re.M).group(1))
+        assert libs[0] == '-L' + str(codecs / 'lib'), (variable, libs)
     assert re.search(r'^MAD_CFLAGS = -I' + re.escape(str(codecs / 'include')), modules, re.M)
     assert re.search(r'^MAD_LIBS = -L' + re.escape(str(codecs / 'lib')) + r' -lmad$', modules, re.M)
 print('Verified the configured CRT, compiler flags and localization.' if args.verify_only else

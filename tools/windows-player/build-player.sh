@@ -59,7 +59,11 @@ fi
 python3 "$source_root/tools/windows-player/release_profile.py" --write-object-profile "$build_root"
 make -C "$build_root/src" -j1 ../include/vlc_about.h fourcc_tables.h stamp-revision
 make -C "$build_root/compat" -j1 -f Makefile -f "$source_root/tools/windows-player/release-profile-objects.mk" all-am
-make -C "$build_root/src" -j1 -f Makefile -f "$source_root/tools/windows-player/release-profile-objects.mk" libvlccore.la
+core_links=
+if test "$plugin_scope" = full; then
+    core_links="-f $source_root/tools/windows-player/upstream-core-links.mk"
+fi
+make -C "$build_root/src" -j1 -f Makefile $core_links -f "$source_root/tools/windows-player/release-profile-objects.mk" libvlccore.la
 x86_64-w64-mingw32-strip --strip-debug \
     -o "$runtime/libvlccore.dll" "$build_root/src/.libs/libvlccore.dll"
 make -C "$build_root/lib" -j1 -f Makefile -f "$source_root/tools/windows-player/release-profile-objects.mk" libvlc.la
