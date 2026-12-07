@@ -37,8 +37,14 @@ def digest(path):
 
 
 def review_make_flags(work, mac):
+    # Same Qt metatypes location as the normal build (Qt before 6.5 keeps them
+    # under the library directory, which upstream's qmltypes rule needs).
+    spec = importlib.util.spec_from_file_location('review_native_build', ROOT / 'tools/desktop-player/build-native.py')
+    native_build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(native_build)
     flags = ['PLAYER_MPV_CPPFLAGS=-DVLC_MPV_RUNTIME_IDENTITY',
-             'PLAYER_DIAGNOSTICS_CPPFLAGS=-DVLC_PLAYER_DIAGNOSTICS']
+             'PLAYER_DIAGNOSTICS_CPPFLAGS=-DVLC_PLAYER_DIAGNOSTICS',
+             *native_build.qt_metatypes_flags(work / 'vlc-build', dict(os.environ))]
     if mac:
         spec = importlib.util.spec_from_file_location('review_image_dependencies',
             ROOT / 'tools/desktop-player/image_dependencies.py')
