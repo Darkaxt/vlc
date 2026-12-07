@@ -246,6 +246,36 @@
           "bytes": 43884
         }
       ]
+    },
+    {
+      "source_package": "icu",
+      "version": "74.2-1ubuntu3.1",
+      "reason": "The installed runner library's update was superseded by 74.2-1ubuntu3.2 on 2026-12-01 and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "icu-74.2-1ubuntu3.1-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/i/icu/icu_74.2-1ubuntu3.1.dsc",
+        "sha256": "6cbf2e7018b5d16d634994e32af96f4d60f4468c36674c57f897b68812bbd883"
+      },
+      "files": [
+        {
+          "id": "icu-74.2-1ubuntu3.1-original",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/i/icu/icu_74.2.orig.tar.gz",
+          "sha256": "5e4fb11d6a3e6b85afb55de8da8a71538f1d8fd64fce893986b37d60e5bb0091",
+          "bytes": 26618071
+        },
+        {
+          "id": "icu-74.2-1ubuntu3.1-original-signature",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/i/icu/icu_74.2.orig.tar.gz.asc",
+          "sha256": "1ca528b0017bae639fec7e89e3f988d0fa7def3e2436e5f7f5f9ec7dec2d9ece",
+          "bytes": 659
+        },
+        {
+          "id": "icu-74.2-1ubuntu3.1-debian",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261128T000000Z/pool/main/i/icu/icu_74.2-1ubuntu3.1.debian.tar.xz",
+          "sha256": "45c74f50709547b0bfe3de020fd77be92c44d55e7020e718b0a47a0d0382f074",
+          "bytes": 64432
+        }
+      ]
     }
   ],
   "macos_contrib_commit": "feb817abc85e257adb5cacdbad47a1e41bd43d83",
