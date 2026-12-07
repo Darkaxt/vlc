@@ -18,9 +18,17 @@ import shutil
 import signal
 import subprocess
 import tarfile
-import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def retrieve(url, destination):
+    """Download through the shared CI transport (also loaded by other tool directories)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('source_transport', Path(__file__).resolve().with_name('source_transport.py'))
+    transport = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(transport)
+    transport.retrieve(url, destination)
 
 
 class NativeBuildCancelled(BaseException):
@@ -157,7 +165,7 @@ def source(work, name, url, expected=None):
     archive.parent.mkdir(parents=True, exist_ok=True)
     if not archive.exists():
         temporary = archive.with_suffix('.download')
-        urllib.request.urlretrieve(url, temporary)
+        retrieve(url, temporary)
         temporary.replace(archive)
     digest = sha(archive)
     if expected and digest != expected:
@@ -586,7 +594,11 @@ def main():
         contrib_root = work / 'native-contrib'
         contrib = contrib_root / triplet
         if not archive.exists():
-            urllib.request.urlretrieve(url, archive)
+            # Hosted runners intermittently fail DNS for artifacts.videolan.org;
+            # the shared transport retries connection failures on CI.
+            temporary = archive.with_name(archive.name + '.download')
+            retrieve(url, temporary)
+            temporary.replace(archive)
         if not contrib.exists():
             contrib_root.mkdir(exist_ok=True)
             run('tar', '-xf', archive, '-C', contrib_root)
