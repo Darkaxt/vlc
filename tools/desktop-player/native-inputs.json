@@ -324,6 +324,30 @@
           "bytes": 223332
         }
       ]
+    },
+    {
+      "source_package": "openjpeg2",
+      "version": "2.5.0-2ubuntu0.5",
+      "reason": "The installed runner library's update was superseded by 2.5.0-2ubuntu0.6 on 2026-12-07 and is no longer in current Sources indexes; retain its exact Canonical snapshot sources.",
+      "descriptor": {
+        "id": "openjpeg2-2.5.0-2ubuntu0.5-dsc",
+        "url": "https://snapshot.ubuntu.com/ubuntu/20261201T000000Z/pool/main/o/openjpeg2/openjpeg2_2.5.0-2ubuntu0.5.dsc",
+        "sha256": "86237fe866b3ab1ddc4b32c218b26a4e40c958e3054828c5d6e5bedf5aea0b67"
+      },
+      "files": [
+        {
+          "id": "openjpeg2-2.5.0-2ubuntu0.5-original",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261201T000000Z/pool/main/o/openjpeg2/openjpeg2_2.5.0.orig.tar.xz",
+          "sha256": "007e19d772c8b6b22e35379630b06ff3549e49ba719d96453607a36ad7b4de73",
+          "bytes": 1221108
+        },
+        {
+          "id": "openjpeg2-2.5.0-2ubuntu0.5-debian",
+          "url": "https://snapshot.ubuntu.com/ubuntu/20261201T000000Z/pool/main/o/openjpeg2/openjpeg2_2.5.0-2ubuntu0.5.debian.tar.xz",
+          "sha256": "56268a969b8788574a215b922691e2f2c7ec3a8c47255635736f36d01a88861d",
+          "bytes": 20744
+        }
+      ]
     }
   ],
   "macos_contrib_commit": "9e9e0f04d831885e6e04a15aa61623bc4bf72094",
