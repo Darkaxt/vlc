@@ -64,6 +64,24 @@ if test -n "$stale"; then
 else
     printf '{"qt_suite":"%s","continuing_interrupted_rebuild":true}\n' "$version"
 fi
+# The fork's Qt patches (applied by contrib after upstream's series).
+fork_patches='0001-Mingw-own-animation-timers-in-QThreadStorage.patch
+0002-Mingw-own-regex-JIT-in-QThreadStorage.patch
+0003-Expose-the-existing-backing-store-swapchain.patch
+0004-Mingw-skip-released-thread-data-at-thread-exit.patch'
+# A receipt of this version with another identity: the suite was completed from
+# an older recipe. Apply the fork patches its qtbase tree lacks and drop the .qt
+# stamp, so contrib reconfigures (CMAKECLEAN removes only the cache) and rebuilds
+# incrementally; the dependent modules follow through their .dep-qt stamps.
+if test -z "$stale" && test -f "$receipt"; then
+    for name in $fork_patches; do
+        if ! (cd qt && patch --dry-run --reverse --fuzz=0 -p1 < "$contrib/qt/$name" > /dev/null); then
+            (cd qt && patch --forward --fuzz=0 -p1 < "$contrib/qt/$name")
+            rm -f .qt
+            printf '{"qt_suite":"%s","applied_to_completed_tree":"%s"}\n' "$version" "$name"
+        fi
+    done
+fi
 # fxc2 (a Windows-only qtshadertools dependency) is installed in the SDK but not
 # on PATH, so contrib would otherwise rebuild it; hold it like the other deps.
 test -f "$prefix/bin/fxc2.exe"
@@ -102,10 +120,7 @@ for library in Core Gui Widgets Network Qml Quick QuickControls2 QuickLayouts Sv
     test -f "$prefix/lib/libQt6$library.a"
 done
 # The fork's MinGW lifetime and backing-store patches must be in the built tree.
-for name in 0001-Mingw-own-animation-timers-in-QThreadStorage.patch \
-            0002-Mingw-own-regex-JIT-in-QThreadStorage.patch \
-            0003-Expose-the-existing-backing-store-swapchain.patch \
-            0004-Mingw-skip-released-thread-data-at-thread-exit.patch; do
+for name in $fork_patches; do
     (cd qt && patch --dry-run --reverse --fuzz=0 -p1 < "$contrib/qt/$name" > /dev/null)
 done
 printf '{\n  "schema": "vlc_redesign.qt_suite.v1",\n  "version": "%s",\n  "identity": "%s",\n  "host_prefix": "%s",\n  "held_dependencies": "%s"\n}\n' \

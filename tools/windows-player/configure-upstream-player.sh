@@ -23,6 +23,16 @@ reconcile_qt_outputs() {
         printf '%s\n' "$qt_version" > "$stamp"
         printf '{"qt_generated_outputs_cleaned_for":"%s"}\n' "$qt_version"
     fi
+    # The static Qt libraries are not link dependencies of libqt_plugin.la, so a
+    # suite rebuilt from a new recipe (same version, new patches) needs a relink.
+    identity=$(sed -n 's/^  "identity": "\([0-9a-f]*\)",$/\1/p' "/work/build/contrib/qt-suite-$qt_version.json")
+    test -n "$identity"
+    linked="$build_root/modules/gui/qt/.qt-suite-identity"
+    if test "$(cat "$linked" 2>/dev/null)" != "$identity"; then
+        rm -f "$build_root/modules/gui/qt/libqt_plugin.la"
+        printf '%s\n' "$identity" > "$linked"
+        printf '{"qt_plugin_relink_for_suite":"%s"}\n' "$identity"
+    fi
 }
 if test -n "$previous_source"; then
     changed=0
