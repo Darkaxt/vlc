@@ -23,6 +23,7 @@
 #include <QObject>
 #include <QPoint>
 #include <QQuickItem>
+#include <QQmlEngine>
 #include "menus.hpp"
 #include "maininterface/mainctx.hpp"
 #include "util/list_selection_model.hpp"
@@ -88,6 +89,7 @@ private:
 class StringListMenu : public BasicMenuContainer
 {
     Q_OBJECT
+    QML_ELEMENT
 
 public:
     using BasicMenuContainer::BasicMenuContainer;
@@ -101,6 +103,7 @@ signals:
 class SortMenu : public QObject
 {
     Q_OBJECT
+    QML_ELEMENT
 
     SIMPLE_MENU_PROPERTY(MainCtx *, ctx, nullptr)
 
@@ -130,6 +133,7 @@ private:
 class SortMenuVideo : public SortMenu
 {
     Q_OBJECT
+    QML_ELEMENT
 
 protected: // SortMenu reimplementation
     void onPopup(QMenu * menu) override;
@@ -141,6 +145,7 @@ signals:
 class SortMenuAlbums : public SortMenu
 {
     Q_OBJECT
+    QML_ELEMENT
 
     SIMPLE_MENU_PROPERTY(bool, sectionsVisible, false)
 
@@ -152,6 +157,7 @@ protected:
 class QmlGlobalMenu : public VLCMenuBar
 {
     Q_OBJECT
+    QML_ELEMENT
     SIMPLE_MENU_PROPERTY(MainCtx*, ctx, nullptr)
     SIMPLE_MENU_PROPERTY(bool, playerChromeCommand, false)
 
@@ -181,6 +187,7 @@ class QmlMenuBarMenu;
 class QmlMenuBar : public VLCMenuBar
 {
     Q_OBJECT
+    QML_ELEMENT
     SIMPLE_MENU_PROPERTY(MainCtx*, ctx, nullptr)
     SIMPLE_MENU_PROPERTY(QQuickItem*, menubar, nullptr)
     SIMPLE_MENU_PROPERTY(bool, openMenuOnHover, false)
@@ -268,6 +275,7 @@ private:
 class QmlBookmarkMenu : public QObject
 {
     Q_OBJECT
+    QML_ELEMENT
 
     SIMPLE_MENU_PROPERTY(MainCtx *, ctx, nullptr)
 
@@ -293,6 +301,7 @@ private:
 class QmlProgramMenu : public QObject
 {
     Q_OBJECT
+    QML_ELEMENT
 
     SIMPLE_MENU_PROPERTY(MainCtx *, ctx, nullptr)
     SIMPLE_MENU_PROPERTY(PlayerController *, player, nullptr)
@@ -317,6 +326,7 @@ private:
 class QmlRendererMenu : public QObject
 {
     Q_OBJECT
+    QML_ELEMENT
 
     SIMPLE_MENU_PROPERTY(MainCtx *, ctx, nullptr)
 
@@ -374,6 +384,7 @@ private:
 class QmlSubtitleMenu : public QmlTrackMenu
 {
     Q_OBJECT
+    QML_ELEMENT
 
     SIMPLE_MENU_PROPERTY(PlayerController *, player, nullptr)
 
@@ -387,6 +398,7 @@ protected: // QmlTrackMenu implementation
 class QmlAudioMenu : public QmlTrackMenu
 {
     Q_OBJECT
+    QML_ELEMENT
 
 public:
     QmlAudioMenu(QObject * parent = nullptr);
@@ -397,6 +409,7 @@ protected: // QmlTrackMenu implementation
 
 class PlaylistListContextMenu : public BasicMenuContainer {
     Q_OBJECT
+    QML_ELEMENT
 
     SIMPLE_MENU_PROPERTY(MLPlaylistListModel *, model, nullptr)
 public:
@@ -412,6 +425,7 @@ signals:
 class QmlAudioContextMenu : public VLCMenuBar
 {
     Q_OBJECT
+    QML_ELEMENT
     SIMPLE_MENU_PROPERTY(MainCtx*, ctx, nullptr)
 
 public:
@@ -426,6 +440,7 @@ private:
 
 class PlaylistMediaContextMenu : public BasicMenuContainer {
     Q_OBJECT
+    QML_ELEMENT
     SIMPLE_MENU_PROPERTY(MLPlaylistModel *, model, nullptr)
 public:
     using BasicMenuContainer::BasicMenuContainer;
@@ -438,6 +453,7 @@ signals:
 
 class NetworkMediaContextMenu : public BasicMenuContainer {
     Q_OBJECT
+    QML_ELEMENT
     SIMPLE_MENU_PROPERTY(NetworkMediaModel*, model, nullptr)
 public:
         using BasicMenuContainer::BasicMenuContainer;
@@ -452,6 +468,7 @@ public slots:
 
 class NetworkDeviceContextMenu : public BasicMenuContainer {
     Q_OBJECT
+    QML_ELEMENT
     SIMPLE_MENU_PROPERTY(NetworkDeviceModel*, model, nullptr)
 public:
     using BasicMenuContainer::BasicMenuContainer;
@@ -467,6 +484,7 @@ public slots:
 
 class PlaylistContextMenu : public QObject {
     Q_OBJECT
+    QML_ELEMENT
     SIMPLE_MENU_PROPERTY(vlc::playlist::PlaylistListModel*, model, nullptr)
     SIMPLE_MENU_PROPERTY(QAbstractProxyModel*, proxyModel, nullptr)
     SIMPLE_MENU_PROPERTY(vlc::playlist::PlaylistController*, controler, nullptr)

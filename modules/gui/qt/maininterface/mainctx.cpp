@@ -275,7 +275,7 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
     vlc_medialibrary_t* ml = vlc_ml_instance_get( p_intf );
     b_hasMedialibrary = (ml != NULL);
     if (b_hasMedialibrary) {
-        m_medialib = new MediaLib(p_intf, p_intf->p_mainPlaylistController);
+        m_medialib = MediaLib::createInstance(p_intf, p_intf->p_mainPlaylistController);
     }
 
     /* Controlbar Profile Model Creation */
@@ -482,8 +482,8 @@ MainCtx::~MainCtx()
     var_DelCallback( libvlc, "intf-popupmenu", PopupMenuCB, p_intf );
 
     delete m_bookmarks;
-    if (m_medialib)
-        delete m_medialib;
+    MediaLib::killInstance();
+    m_medialib = nullptr;
 
     if (m_network_preparser)
         vlc_preparser_Delete(m_network_preparser);

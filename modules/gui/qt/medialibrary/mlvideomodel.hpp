@@ -24,11 +24,13 @@
 #endif
 
 #include "mlmediamodel.hpp"
+#include <QQmlEngine>
 
 class MLVideoModel : public MLMediaModel
 {
     Q_OBJECT
     Q_PROPERTY(bool unwatchedOnly READ unwatchedOnly WRITE setUnwatchedOnly NOTIFY unwatchedOnlyChanged FINAL)
+    QML_ELEMENT
 
 public:
     enum Roles

@@ -21,6 +21,7 @@
 
 #include <QObject>
 #include <QQuickAsyncImageProvider>
+#include <QQmlEngine>
 #include <QString>
 #include <QUrlQuery>
 
@@ -37,6 +38,8 @@ class SVGColorImageImageProvider: public QQuickAsyncImageProvider
 public:
     // Construct on the GUI thread, before asynchronous image requests start.
     SVGColorImageImageProvider();
+    static inline const QString providerId = QStringLiteral("svgcolor");
+
     QQuickImageResponse* requestImageResponse(const QString &id, const QSize &requestedSize) override;
 };
 
@@ -44,6 +47,8 @@ public:
 class SVGColorImageBuilder : public QObject
 {
     Q_OBJECT
+    QML_ANONYMOUS
+
 public:
     SVGColorImageBuilder(const QString &path, QObject* parent = nullptr);
 
@@ -88,6 +93,8 @@ private:
 
 class SVGColorImage : public QObject {
     Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
 public:
     SVGColorImage(QObject* parent = nullptr);
 

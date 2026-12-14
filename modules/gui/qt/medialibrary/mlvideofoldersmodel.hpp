@@ -23,6 +23,7 @@
 
 // MediaLibrary includes
 #include "mlvideomodel.hpp"
+#include <QQmlEngine>
 
 // Forward declarations
 class MLFolder;
@@ -32,6 +33,7 @@ class MLVideoFoldersModel : public MLBaseModel
     Q_OBJECT
     Q_PROPERTY(bool hierarchical READ hierarchical WRITE setHierarchical NOTIFY hierarchicalChanged FINAL)
     Q_PROPERTY(bool frequentOnly READ frequentOnly WRITE setFrequentOnly NOTIFY frequentOnlyChanged FINAL)
+    QML_ELEMENT
 
 public:
     enum Roles

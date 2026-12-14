@@ -2297,7 +2297,8 @@ void PrefsDialog::showVlcCommands(QWidget *anchor)
     applyRedesignDialogStyle(menu,p_intf);
     const struct { const char *label; void (*build)(qt_intf_t *,QMenu *); } groups[] = {
         {N_("Media"),VLCMenuBar::FileMenu},{N_("Playback"),VLCMenuBar::NavigMenu},
-        {N_("Audio"),VLCMenuBar::AudioMenu},{N_("Video"),VLCMenuBar::VideoMenu},
+        {N_("Audio"),[](qt_intf_t *,QMenu *m){VLCMenuBar::AudioMenu(m);}},
+        {N_("Video"),[](qt_intf_t *,QMenu *m){VLCMenuBar::VideoMenu(m);}},
         {N_("Tools"),VLCMenuBar::ToolsMenu},{N_("View"),VLCMenuBar::ViewMenu},
         {N_("Help"),VLCMenuBar::HelpMenu}
     };
@@ -2307,7 +2308,7 @@ void PrefsDialog::showVlcCommands(QWidget *anchor)
         group.build(p_intf,child);
     }
     auto *subtitles = menu->addMenu(qtr("Subtitles"));
-    VLCMenuBar::SubtitleMenu(p_intf,subtitles);
+    VLCMenuBar::SubtitleMenu(subtitles);
     menu->addSeparator();
     auto *allSettings=menu->addAction(qtr("All VLC settings…"));
     connect(allSettings,&QAction::triggered,this,[this] {
@@ -2369,7 +2370,7 @@ QWidget *PrefsDialog::createCategory(int category)
         auto *findMore = new QPushButton(qtr("Find more extensions"), toolbarWidget);
         findMore->setObjectName("preferencesFindExtensions");
         connect(findMore, &QPushButton::clicked, this, [this] {
-            DialogsProvider::getInstance(p_intf)->pluginDialog();
+            DialogsProvider::getInstance()->pluginDialog();
         });
         // Keep the native catalogue, delegate and install/remove owner. Only
         // its view is embedded here; the source manager still owns its model.

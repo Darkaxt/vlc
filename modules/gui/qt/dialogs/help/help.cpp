@@ -211,6 +211,16 @@ UpdateModel::~UpdateModel()
     }
 }
 
+UpdateModel* UpdateModel::create(QQmlEngine*, QJSEngine*)
+{
+    MainCtx* ctx = MainCtx::getInstance();
+    assert(ctx);
+    UpdateModel* model = ctx->getUpdateModel();
+    assert(model);
+    QJSEngine::setObjectOwnership(model, QJSEngine::CppOwnership);
+    return model;
+}
+
 void UpdateModel::checkUpdate(bool explicitCheck)
 {
     Q_D(UpdateModel);

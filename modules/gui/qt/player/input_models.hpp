@@ -33,6 +33,7 @@
 #include <QList>
 #include <QVariantList>
 #include <functional>
+#include <QQmlEngine>
 
 /**
  * @brief The TrackListModel class represent the
@@ -47,6 +48,8 @@
 class TrackListModel : public QAbstractListModel
 {
     Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("available tracks of a media (audio/video/sub)")
     Q_PROPERTY(int count READ getCount NOTIFY countChanged FINAL)
     Q_PROPERTY(bool multiSelect READ getMultiSelect WRITE setMultiSelect NOTIFY multiSelectChanged FINAL)
 
@@ -126,6 +129,8 @@ private:
 class TitleListModel : public QAbstractListModel
 {
     Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("available titles of a media")
     Q_PROPERTY(int count READ getCount NOTIFY countChanged FINAL)
 
 public:
@@ -175,6 +180,8 @@ private:
 class ChapterListModel : public QAbstractListModel
 {
     Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("available chapters of a media")
     Q_PROPERTY(int count READ getCount NOTIFY countChanged FINAL)
 
 public:
@@ -237,6 +244,8 @@ private:
 class ProgramListModel : public QAbstractListModel
 {
     Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("available programs of a media")
     Q_PROPERTY(int count READ getCount NOTIFY countChanged FINAL)
 
 public:

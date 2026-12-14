@@ -24,11 +24,13 @@
 #endif
 
 #include "mlmediamodel.hpp"
+#include <QQmlEngine>
 
 class MLAudioModel : public MLMediaModel
 {
     Q_OBJECT
     Q_PROPERTY(bool historyOnly READ historyOnly WRITE setHistoryOnly NOTIFY historyOnlyChanged FINAL)
+    QML_ELEMENT
 
 public:
     enum Roles

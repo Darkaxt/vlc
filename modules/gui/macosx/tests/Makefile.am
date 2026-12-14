@@ -10,6 +10,12 @@ TESTS += $(macosx_gui_xctest_bundles)
 
 VLCMacOSXTests_SOURCES = \
 	gui/macosx/tests/VLCAppKitMockingTestCase.m \
+	gui/macosx/tests/VLCLibraryArtworkViewTest.m \
+	gui/macosx/tests/VLCLibraryArtistTracksDataSourceTest.m \
+	gui/macosx/tests/VLCLibraryNavigationStackTest.m \
+	gui/macosx/tests/VLCLibraryContainerCollectionViewDelegateTest.m \
+	gui/macosx/tests/VLCLibrarySearchContainerNavigationTest.m \
+	gui/macosx/tests/VLCLibraryImageCacheTest.m \
 	gui/macosx/tests/VLCCarouselViewTest.m \
 	gui/macosx/tests/VLCHexNumberFormatterTest.m \
 	gui/macosx/tests/NSStringHelpersTest.m \
@@ -31,7 +37,6 @@ VLCMacOSXTests_SOURCES = \
 	gui/macosx/tests/VLCLibraryHomeViewStackViewControllerTest.m \
 	gui/macosx/tests/VLCLibraryHomeVideoCarouselLayoutTest.m \
 	gui/macosx/tests/VLCLibraryHomeVideoCarouselTest.m \
-	gui/macosx/tests/VLCLibraryHeroViewTest.m \
 	gui/macosx/tests/VLCLibraryHomeVideoDataSourceTest.m \
 	gui/macosx/tests/VLCLibraryHomeTestSupport.m \
 	gui/macosx/tests/VLCLibraryHistorySectionTest.m \
@@ -59,9 +64,17 @@ VLCMacOSXTests_SOURCES = \
 	gui/macosx/library/VLCLibraryWindowPersistentPreferences.m \
 	gui/macosx/extensions/NSPasteboardItem+VLCAdditions.m \
 	gui/macosx/library/VLCLibraryCarouselView.m \
-	gui/macosx/library/VLCLibraryHeroView.m \
+	gui/macosx/library/VLCLibraryCollectionView.m \
 	gui/macosx/library/VLCLibraryCollectionViewDelegate.m \
 	gui/macosx/library/VLCLibraryCollectionViewFlowLayout.m \
+	gui/macosx/library/VLCLibraryContainerCollectionViewDelegate.m \
+	gui/macosx/library/VLCLibraryContainerArtworkView.m \
+	gui/macosx/library/VLCLibraryArtistTracksDataSource.m \
+	gui/macosx/library/VLCLibraryNavigationEntry.m \
+	gui/macosx/library/VLCLibraryNavigationStack.m \
+	gui/macosx/library/VLCLibraryPage.m \
+	gui/macosx/library/VLCLibraryImageCache.m \
+	gui/macosx/library/VLCThumbnailRequest.m \
 	gui/macosx/extensions/NSArray+VLCAdditions.m \
 	gui/macosx/library/VLCLibraryDataTypes.m \
 	gui/macosx/library/VLCInputItem.m \
@@ -85,7 +98,7 @@ VLCMacOSXTests_SOURCES = \
 	gui/macosx/library/VLCLibraryTableCellView.m \
 	gui/macosx/library/VLCMediaLibraryFolderObserver.m \
 	gui/macosx/windows/logging/VLCLogMessage.m \
-	gui/macosx/windows/video/VLCLyricEntry.m \
+	gui/macosx/library/VLCLyricEntry.m \
 	gui/macosx/views/VLCCarouselView.m \
 	gui/macosx/views/VLCImageView.m \
 	gui/macosx/views/VLCSpacingConstraint.m \
@@ -127,8 +140,10 @@ VLCMacOSXTests_LDFLAGS = \
 	-Wl,-framework,XCTest \
 	-Wl,-framework,Foundation \
 	-Wl,-framework,Cocoa \
+	-Wl,-framework,CoreGraphics \
 	-Wl,-framework,CoreServices \
 	-Wl,-framework,CoreVideo \
+	-Wl,-framework,ImageIO \
 	-Wl,-framework,IOKit \
 	-Wl,-framework,QuartzCore
 
@@ -147,7 +162,6 @@ VLCMacOSXTests_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CC \
 	$(VLCMacOSXTests_LDFLAGS) $(LDFLAGS) -o $@
 
 macosx_gui_xctest_resources = \
-	gui/macosx/UI/VLCLibraryHeroView.nib \
 	gui/macosx/UI/VLCLibraryVideoTableCellView.nib \
 	$(srcdir)/gui/macosx/Resources/librarywindow/libraryPlay.png
 
@@ -182,6 +196,12 @@ macosx_gui_xctest_shard_2 = \
 macosx_gui_xctest_shard_3 = \
 	VLCLibraryModelEventsTest \
 	VLCLibraryModelIntegrationTest \
+	VLCLibraryArtworkViewTest \
+	VLCLibraryArtistTracksDataSourceTest \
+	VLCLibraryNavigationStackTest \
+	VLCLibraryContainerCollectionViewDelegateTest \
+	VLCLibrarySearchContainerNavigationTest \
+	VLCLibraryImageCacheTest \
 	VLCLibraryModelShowsTest \
 	VLCLibraryModelTitlesIntegrationTest \
 	VLCLibraryHomeMediaDataSourceTest \

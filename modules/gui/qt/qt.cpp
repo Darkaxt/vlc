@@ -1225,7 +1225,13 @@ static void *Thread( void *obj )
             (void)o;
             if (e->type() == QEvent::Quit)
             {
-             DialogsProvider::getInstance(m_intf)->quit();
+                DialogsProvider* dp = DialogsProvider::getInstance();
+                if (!dp) {
+                    //dialog provider is already dead, quit
+                    libvlc_Quit( vlc_object_instance(m_intf) );
+                    return true;
+                }
+                dp->quit();
                 return true;
             }
             return false;
@@ -1599,20 +1605,24 @@ static void *Thread( void *obj )
 
     app.setDesktopFileName( PACKAGE );
 
-    DialogErrorModel::getInstance( p_intf );
-    VLCDialogModel::getInstance( p_intf );
+    DialogErrorModel::createInstance( p_intf );
+    VLCDialogModel::createInstance( p_intf );
+    MediaSourceCache::createInstance();
 
     /* Initialize the Dialog Provider and the Main Input Manager */
-    DialogsProvider::getInstance( p_intf );
-    p_intf->p_mainPlayerController = new PlayerController(p_intf);
-    p_intf->p_mainPlaylistController = new vlc::playlist::PlaylistController(p_intf->p_playlist);
+    DialogsProvider::createInstance( p_intf );
+    p_intf->p_mainPlayerController = MainPlayerController::createInstance(p_intf);
+    p_intf->p_mainPlaylistController = vlc::playlist::MainPlaylistController::createInstance(p_intf->p_playlist);
     p_intf->p_mainPlaylistController->setPlayerController(p_intf->p_mainPlayerController);
+
+    /* extensions are loaded lazily by the manager */
+    ExtensionsManager::createInstance( p_intf );
 
     /* Create the normal interface in non-DP mode */
 #ifdef _WIN32
-    p_intf->p_mi = new MainCtxWin32(p_intf);
+    p_intf->p_mi = MainCtx::createInstance<MainCtxWin32>(p_intf);
 #else
-    p_intf->p_mi = new MainCtx(p_intf);
+    p_intf->p_mi = MainCtx::createInstance(p_intf);
 #endif
 
     new MenuBackdrops(p_intf);
@@ -1707,7 +1717,7 @@ static void *Thread( void *obj )
         if (!ret)
         {
             msg_Err(p_intf, "unable to create main interface");
-            delete p_intf->p_mi;
+            MainCtx::killInstance();
             p_intf->p_mi = nullptr;
             //process deleteLater events as the main loop will never run
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -1822,7 +1832,7 @@ static void *ThreadCleanup( qt_intf_t *p_intf, CleanupReason cleanupReason )
 
     //destroy MainCtx, Compositor shouldn't not use MainCtx after `unloadGUI`
     if (p_intf->p_mi) {
-        delete p_intf->p_mi;
+        MainCtx::killInstance();
         p_intf->p_mi = nullptr;
     }
 
@@ -1838,18 +1848,12 @@ static void *ThreadCleanup( qt_intf_t *p_intf, CleanupReason cleanupReason )
     }
 
     /* Destroy the main playlist controller */
-    if (p_intf->p_mainPlaylistController)
-    {
-        delete p_intf->p_mainPlaylistController;
-        p_intf->p_mainPlaylistController = nullptr;
-    }
+    vlc::playlist::MainPlaylistController::killInstance();
+    p_intf->p_mainPlaylistController = nullptr;
 
     /* Destroy the main InputManager */
-    if (p_intf->p_mainPlayerController)
-    {
-        delete p_intf->p_mainPlayerController;
-        p_intf->p_mainPlayerController = nullptr;
-    }
+    MainPlayerController::killInstance();
+    p_intf->p_mainPlayerController = nullptr;
 
     /* Delete the application automatically */
     return NULL;

@@ -36,6 +36,7 @@
 #include "util/shared_input_item.hpp"
 
 class PlayerController;
+#include "util/singleton.hpp"
 
 namespace vlc {
 namespace playlist {
@@ -48,6 +49,8 @@ class PlaylistControllerPrivate;
 class PlaylistController : public QObject
 {
     Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("PlaylistController can't be created from QML")
     Q_DISABLE_COPY(PlaylistController)
 
 public:
@@ -212,6 +215,17 @@ private:
     bool queueMpvStartLocked(bool paused = false);
     Q_DECLARE_PRIVATE(PlaylistController)
     QScopedPointer<PlaylistControllerPrivate> d_ptr;
+};
+
+/**
+ * the main playlist controller, bound to the main playlist
+ */
+class MainPlaylistController: public QMLSingleton<MainPlaylistController, PlaylistController>
+{
+    Q_GADGET
+    QML_FOREIGN(PlaylistController)
+    QML_NAMED_ELEMENT(MainPlaylistController)
+    QML_SINGLETON
 };
 
 } // namespace playlist

@@ -20,6 +20,7 @@
 #define MLBOOKMARKMODEL_HPP
 
 #include <QAbstractListModel>
+#include <QQmlEngine>
 #include <memory>
 
 #ifdef HAVE_CONFIG_H
@@ -43,6 +44,7 @@ class MediaLib;
 class MLBookmarkModel : public QAbstractListModel
 {
     Q_OBJECT
+    QML_ELEMENT
 
     Q_PROPERTY(bool available READ available NOTIFY availabilityChanged FINAL)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged FINAL)
