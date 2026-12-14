@@ -170,9 +170,12 @@ public:
     SortOrder getSortOrder() const;
     bool isInitialized() const;
 
+    /* Plain method, not a slot: PlaylistController is a QML element, so moc needs
+     * complete types for slot arguments, and PlayerController is only forward-declared. */
+    void setPlayerController(PlayerController *);
+
 public slots:
     PlaylistItem getCurrentItem() const;
-    void setPlayerController(PlayerController *);
 
     void setRandom( bool );
     void setMediaStopAction(MediaStopAction );
