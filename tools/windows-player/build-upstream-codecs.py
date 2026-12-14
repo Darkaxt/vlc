@@ -155,6 +155,8 @@ def main():
             '0011-avcodec-videotoolboxenc-disable-calls-on-unsupported.patch',
             'avcodec-fix-compilation-visionos.patch',
             '0001-swscale-jit-disable-VirtualProtect-usage-in-WUP-buil.patch'],
+        # Upstream 1.1.19 RIST update; VideoLAN carries no patches.
+        'librist': [],
     }
     # contrib applies patches with patch -fp1; libiconv 1.19.1 needs its fuzz.
     fuzzy_patches = {'iconv'}
