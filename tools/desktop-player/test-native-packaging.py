@@ -419,7 +419,7 @@ class NativePackagingTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'saved cache'):
             cache.retirement_candidates(rows + [current], current['key'], ref, 'linux-x86_64')
         with self.assertRaisesRegex(RuntimeError, 'cohort'):
-            cache.retirement_candidates(rows, current['key'], ref, 'macos-intel')
+            cache.retirement_candidates(rows, current['key'], ref, 'macos-arm64')
         responses = iter([rows, rows, [item for item in rows if item is not previous]])
         def api(command, **kwargs):
             endpoint = command[-1]
@@ -2462,7 +2462,7 @@ class NativePackagingTest(unittest.TestCase):
 
     def test_ci_selection_does_not_add_unrequested_architectures(self):
         scratch = Path(sys.argv_scratch)
-        for target, count in [('macos-arm64', 1), ('all', 4)]:
+        for target, count in [('macos-arm64', 1), ('all', 3)]:
             result = scratch / ('ci-matrix-' + uuid.uuid4().hex + '.txt')
             env = dict(os.environ, TARGET=target, GITHUB_OUTPUT=str(result))
             subprocess.run([sys.executable, HERE / 'select-ci-targets.py'], env=env, check=True)

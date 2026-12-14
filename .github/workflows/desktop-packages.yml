@@ -7,7 +7,7 @@ on:
       target:
         description: Native build target
         type: choice
-        options: [macos-arm64, macos-intel, linux-x86_64, linux-aarch64, all]
+        options: [macos-arm64, linux-x86_64, linux-aarch64, all]
         default: macos-arm64
       package_artifact:
         description: Optional existing Linux artifact ID for compiler-free package checks
@@ -243,7 +243,7 @@ jobs:
         run: python3 tools/desktop-player/compact-native-cache.py --work "$GITHUB_WORKSPACE/.desktop-build" --retire-saved-key "${{ steps.cache.outputs.cache-primary-key }}" --target "${{ matrix.target }}"
   cache-compaction:
     if: ${{ inputs.cache_compaction != '' }}
-    runs-on: ${{ inputs.target == 'macos-intel' && 'macos-15-intel' || inputs.target == 'macos-arm64' && 'macos-15' || inputs.target == 'linux-aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.target == 'macos-arm64' && 'macos-15' || inputs.target == 'linux-aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     env:
       GH_TOKEN: ${{ github.token }}
       CACHE_COMPACTION: ${{ inputs.cache_compaction }}

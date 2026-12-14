@@ -5,7 +5,6 @@ import re
 
 TARGETS = {
     'macos-arm64': 'macos-15',
-    'macos-intel': 'macos-15-intel',
     'linux-x86_64': 'ubuntu-24.04',
     'linux-aarch64': 'ubuntu-24.04-arm',
 }

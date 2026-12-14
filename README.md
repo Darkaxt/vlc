@@ -17,8 +17,11 @@ platform, use its most recent matching package from the
 | --- | --- | --- |
 | Windows x64 | Portable ZIP/7z, per-user installer | VLC/MPV playback, installer upgrade/data preservation/uninstall, Dolby Vision conversion |
 | macOS Apple Silicon | App ZIP, DMG | Native VLC/MPV playback and both package formats on macOS 15 |
-| macOS Intel | App ZIP, DMG | Native VLC/MPV playback and both package formats on macOS 15 |
 | Linux x86_64 and aarch64 | tar.xz, AppImage, DEB, RPM, Snap | Ubuntu 24.04, installed DEB, Fedora 45 RPM and strict Snap playback |
+
+macOS Intel packages ended with 1.1.18: Homebrew no longer publishes Intel macOS packages, Apple dropped Intel
+in macOS 27 and GitHub retires its Intel Mac runners in 2027. Intel Macs can keep using
+[1.1.18](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.18).
 
 For Windows portable, extract the archive and run `vlc.exe`. The installer uses
 the fork's own per-user directory and preserves its profile on upgrade/uninstall.

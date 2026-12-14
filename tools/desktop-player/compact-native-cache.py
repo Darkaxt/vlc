@@ -173,7 +173,7 @@ def compact(work, destination, expected_generation=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepare-request', help='Exact existing cache/artifact/source binding; no compiler execution')
-    parser.add_argument('--target', choices=('macos-arm64', 'macos-intel', 'linux-x86_64', 'linux-aarch64'))
+    parser.add_argument('--target', choices=('macos-arm64', 'linux-x86_64', 'linux-aarch64'))
     parser.add_argument('--work', type=Path)
     parser.add_argument('--uploaded-artifact', type=int)
     parser.add_argument('--normal-source')
