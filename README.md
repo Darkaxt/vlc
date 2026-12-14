@@ -16,7 +16,7 @@ platform, use its most recent matching package from the
 | Platform | Packages | Native qualification |
 | --- | --- | --- |
 | Windows x64 | Portable ZIP/7z, per-user installer | VLC/MPV playback, installer upgrade/data preservation/uninstall, Dolby Vision conversion |
-| macOS Apple Silicon | App ZIP, DMG | Native VLC/MPV playback and both package formats on macOS 15 |
+| macOS Apple Silicon | App ZIP, DMG | Native VLC/MPV playback and both package formats on macOS 26 or later |
 | Linux x86_64 and aarch64 | tar.xz, AppImage, DEB, RPM, Snap | Ubuntu 24.04, installed DEB, Fedora 45 RPM and strict Snap playback |
 
 macOS Intel packages ended with 1.1.18: Homebrew no longer publishes Intel macOS packages, Apple dropped Intel

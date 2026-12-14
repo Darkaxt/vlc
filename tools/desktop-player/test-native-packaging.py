@@ -2469,7 +2469,7 @@ class NativePackagingTest(unittest.TestCase):
             rows = json.loads(result.read_text().split('=', 1)[1])
             self.assertEqual(len(rows), count)
             if target != 'all':
-                self.assertEqual(rows, [{'target': 'macos-arm64', 'runner': 'macos-15'}])
+                self.assertEqual(rows, [{'target': 'macos-arm64', 'runner': 'macos-latest'}])
 
     def test_resume_partial_closure_with_read_only_homebrew_library(self):
         work = Path(sys.argv_scratch) / ('readonly-closure-' + uuid.uuid4().hex)

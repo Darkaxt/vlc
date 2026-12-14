@@ -4,7 +4,7 @@ import os
 import re
 
 TARGETS = {
-    'macos-arm64': 'macos-15',
+    'macos-arm64': 'macos-latest',
     'linux-x86_64': 'ubuntu-24.04',
     'linux-aarch64': 'ubuntu-24.04-arm',
 }
