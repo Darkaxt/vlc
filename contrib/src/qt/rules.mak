@@ -60,6 +60,7 @@ qt: qtbase-everywhere-src-$(QTBASE_VERSION_FULL).tar.xz .sum-qt
 	$(APPLY) $(SRC)/qt/0001-Mingw-own-animation-timers-in-QThreadStorage.patch
 	$(APPLY) $(SRC)/qt/0002-Mingw-own-regex-JIT-in-QThreadStorage.patch
 	$(APPLY) $(SRC)/qt/0003-Expose-the-existing-backing-store-swapchain.patch
+	$(APPLY) $(SRC)/qt/0004-Mingw-skip-released-thread-data-at-thread-exit.patch
 	$(APPLY) $(SRC)/qt/0001-rhi-d3d11-fix-availability-on-Windows-7-with-the-pla.patch
 	$(APPLY) $(SRC)/qt/0001-rhi-d3d11-emulate-constant-buffer-offsetting-if-ther.patch
 	$(APPLY) $(SRC)/qt/0001-rhi-make-QDxgiVSyncService-opt-in-on-Windows-7.patch

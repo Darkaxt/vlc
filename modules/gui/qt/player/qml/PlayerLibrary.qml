@@ -8,6 +8,7 @@ import QtQuick.Controls.impl
 import QtQml.Models
 import VLC.MainInterface
 import VLC.MediaLibrary
+import VLC.Network as Network
 import VLC.Player
 import VLC.Playlist
 import VLC.Dialogs
@@ -791,7 +792,7 @@ FocusScope {
     PlayerLibraryNetworkDialog { id: networkDialog; parent: MainCtx.intfMainWindow.contentItem; backgroundSource: root }
     Loader {
         id: indexedFolders; active: root.libraryAvailable; visible: false
-        sourceComponent: MLFolderModel { ctx: MainCtx; onOperationFailed: (op,url) => root.status = qsTr("Could not update library folder: %1").arg(url) }
+        sourceComponent: Network.MLFoldersModel { ctx: MainCtx; onOperationFailed: (op,url) => root.status = qsTr("Could not update library folder: %1").arg(url) }
     }
     PlayerLibraryTextDialog {
         id: folderDialog

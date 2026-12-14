@@ -1,0 +1,35 @@
+Qt MinGW: skip released thread data at thread exit.
+
+Qt 6.9 replaced the Windows native TLS slot for the current QThreadData with
+a C++ thread_local whose Cleanup destructor dereferences currentThreadData
+unconditionally. The 1.1.19 native exit of the Qt interface thread crashes
+there (access violation reading QThreadData::thread from a null pointer):
+GCC emutls can free the thread's storage before winpthreads runs thread_local
+destructors (the same ordering as the animation-timer and regex-JIT patches),
+and ~QThreadData() also clears the pointer for the main thread. Release the
+data only when it is still set. Other targets keep the original destructor.
+
+References:
+https://sourceforge.net/p/mingw-w64/bugs/727/
+
+--- a/src/corelib/thread/qthread_win.cpp
++++ b/src/corelib/thread/qthread_win.cpp
+@@ -85,7 +85,18 @@
+     if (data) {
+         struct Cleanup {
+             Cleanup() { QThreadStoragePrivate::init(); }
++#if defined(__MINGW32__)
++            // GCC emutls may free this thread's storage before C++ thread_local
++            // destructors run, and ~QThreadData() clears the pointer for the
++            // main thread: either way there is no data left to release here.
++            ~Cleanup()
++            {
++                if (QThreadData *current = currentThreadData)
++                    destroy_current_thread_data(current);
++            }
++#else
+             ~Cleanup() { destroy_current_thread_data(currentThreadData); }
++#endif
+         };
+         static thread_local Cleanup currentThreadCleanup;
+     }

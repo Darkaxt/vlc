@@ -104,7 +104,8 @@ done
 # The fork's MinGW lifetime and backing-store patches must be in the built tree.
 for name in 0001-Mingw-own-animation-timers-in-QThreadStorage.patch \
             0002-Mingw-own-regex-JIT-in-QThreadStorage.patch \
-            0003-Expose-the-existing-backing-store-swapchain.patch; do
+            0003-Expose-the-existing-backing-store-swapchain.patch \
+            0004-Mingw-skip-released-thread-data-at-thread-exit.patch; do
     (cd qt && patch --dry-run --reverse --fuzz=0 -p1 < "$contrib/qt/$name" > /dev/null)
 done
 printf '{\n  "schema": "vlc_redesign.qt_suite.v1",\n  "version": "%s",\n  "identity": "%s",\n  "host_prefix": "%s",\n  "held_dependencies": "%s"\n}\n' \
