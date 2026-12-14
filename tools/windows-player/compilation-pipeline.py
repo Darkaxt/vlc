@@ -132,6 +132,14 @@ def main():
         assert state.get('status') == 'failed', 'Inspect an interrupted/running pipeline before recovery'
         assert state['attempts'][-1].get('mode', 'diagnostics-mpv') == args.mode, 'Resume the original build mode'
         start = names.index(state['current_step'])
+        # Steps from upstream-runtime on write into the run's runtime, notices and symbol
+        # outputs. A resume into different destinations must restage them there first.
+        failed = state['attempts'][-1]
+        moved = (failed.get('runtime') != str(args.runtime)
+                 or failed.get('dependency_notices') != str(notices)
+                 or failed.get('release_symbols') != (str(args.release_symbols) if args.release_symbols else None))
+        if moved and 'upstream-runtime' in names and start > names.index('upstream-runtime'):
+            start = names.index('upstream-runtime')
     else:
         assert state.get('status') not in ('running', 'preparing'), 'Reconcile the original supervisor before a new continuation'
         assert args.from_step in names, names
