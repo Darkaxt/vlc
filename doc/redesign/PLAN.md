@@ -27,12 +27,35 @@ Upstream dependency changes bound per platform:
 - macOS: the prebuilt contrib pin moves to the VideoLAN archive of `9e9e0f04` itself, so no
   reviewed non-Windows recipe delta remains.
 
-Ledger (source stage; compiled acceptance follows the build):
-- Merge and conflict resolution, fork Qt patches, MPV pin: implemented in source.
-- Dependency overlays, Qt suite rebuild, corresponding-source/notice rows, release-profile and
-  packaging checks, macOS pin, 1.1.19 update version: implemented in source, unvalidated.
-- Pending: Windows build (gated), Linux/macOS CI, Sandbox installer/playback, Qt timer check,
-  medialibrary 39 → 40 migration, clock-rate re-measure, publication, readback, deploy, cleanup.
+Ledger:
+- Windows: verified. Run134 exposed an exit crash under Qt 6.12.1 (QThreadData cleanup reading
+  freed emutls storage on the adopted interface thread) and QML errors from upstream's folders
+  model rework; fixed by Qt patch 0004 and the MLFoldersModel adaptation (`57e65bcc`,
+  `17fedcb0`). Compiled source `cf7877a5`, build ticket 3c71246c closed; 417 PE files and
+  410 plugins verified (`verification/retained-build-verification-1.1.19.json`). Sandbox
+  installer lifecycle and playback passed, the 1.1.18 profile migrates medialibrary 39 → 40.
+  The 1.1.18 seed build showed 0xC0000374 at exit in the same Sandbox run (not diagnosed; a
+  1.1.18 property, 1.1.19 exits 0).
+- Linux: verified. Ubuntu superseded openjpeg2 2.5.0-2ubuntu0.5 on 7 December; its source now
+  comes from snapshot 20261201T000000Z (`51f5a9f2`, packaging only). linux-x86_64 and
+  linux-aarch64 from run 49321219367 staged with whole-artifact hashes verified.
+- macOS Intel: dropped by the owner's decision on 14 December (`7ea4854a`). Homebrew no longer
+  bottles Intel: 112 formulae built from source for about 4 h and libass failed on
+  gobject-introspection. Release notes point Intel Macs to 1.1.18; workflow, target selection,
+  cache compaction and packaging tests no longer carry the target.
+- macOS arm64: pending. Six dispatches on macos-15 got no hosted runner ("not acquired ... after
+  multiple attempts"); a probe acquired macos-latest (macOS 26) at once while macos-15 and
+  macos-26 waited 15 min. Retry scheduled 23:13 local on the separate dispatch branch
+  `claude/weekly-upstream-20261214-arm64` (same commit `51f5a9f2`).
+- QA round (GPT runtime in Sandbox, Gemini source review of `cf7877a5`): Gemini found no merge
+  regressions. GPT found no crash or hang (seven launch cases exit 0, both public DV clips
+  render) and two should-fix issues, both identical in published 1.1.18: the "Add subtitle
+  file" picker forces Qt's non-native QFileDialog (`player_media_tools.cpp:451-477`) whose body
+  renders transparent, and a paused subtitle sits behind the persistent bottom controls (no
+  subtitle-avoid-controls logic). tracked_deferral: both to the next weekly stage (M23),
+  verified by a Sandbox screenshot of the picker and a paused subtitle clear of the controls.
+- Pending: macOS arm64 package, clock-rate re-measure (needs its 600 s native.mkv fixture),
+  release index, publication, readback, private-name scan, deploy, retention and cleanup.
 
 **7 December weekly maintenance: M21 COMPLETE — normal 1.1.18 published, independently verified and deployed.**
 
