@@ -17,6 +17,13 @@ def image_targets(build, retained=()):
     retained = {row['target'] for row in retained}
     candidates = [*(build / 'modules').glob('*.la'), build / 'modules/gui/qt/libqt_plugin.la']
     for path in candidates:
+        if not path.exists():
+            # A Qt version change cleans the Qt module (configure-upstream-player.sh);
+            # a retained consumer is then relinked by this build under its own name.
+            if path.name in retained:
+                targets.append({'target': path.name,
+                                'build_source': str(path.parent / '.libs' / (path.stem + '.dll'))})
+            continue
         text = path.read_text()
         dependencies = re.search(r"^dependency_libs='(.*)'$", text, re.M)
         dlname = re.search(r"^dlname='(.+)'$", text, re.M)
