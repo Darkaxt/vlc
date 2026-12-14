@@ -37,12 +37,28 @@ done
 export JOBS=1 CMAKE_BUILD_PARALLEL_LEVEL=1 MESON_BUILD='-j 1' CARGO_BUILD_JOBS=1
 cd "$contrib_build"
 # The SDK's Qt stamps and unpacked tree describe the previous Qt minor version
-# (built with the image's host tools); the new recipe must rebuild them.
-rm -f .qt .sum-qt .qt-tools .sum-qt-tools .dep-qt .dep-qt-tools \
-    .qtshadertools-tools .sum-qtshadertools .sum-qtshadertools-tools .dep-qtshadertools-tools \
-    .qtdeclarative .qtdeclarative-tools .sum-qtdeclarative .sum-qtdeclarative-tools .dep-qtdeclarative .dep-qtdeclarative-tools \
-    .qtsvg .sum-qtsvg .dep-qtsvg
-rm -rf qt qtshadertools qtdeclarative qtsvg
+# (built with the image's host tools); the new recipe must rebuild them. Trees
+# already unpacked at this exact version belong to an interrupted rebuild of this
+# suite: keep them and their stamps so contrib and ninja continue incrementally.
+module_version() {
+    sed -n 's/^set(QT_REPO_MODULE_VERSION "\([0-9.]*\)")$/\1/p' "$1/.cmake.conf" 2>/dev/null
+}
+stale=
+test -d qt || stale=yes
+for module in qt qtshadertools qtdeclarative qtsvg; do
+    if test -d "$module" && test "$(module_version "$module")" != "$version"; then
+        stale=yes
+    fi
+done
+if test -n "$stale"; then
+    rm -f .qt .sum-qt .qt-tools .sum-qt-tools .dep-qt .dep-qt-tools \
+        .qtshadertools-tools .sum-qtshadertools .sum-qtshadertools-tools .dep-qtshadertools-tools \
+        .qtdeclarative .qtdeclarative-tools .sum-qtdeclarative .sum-qtdeclarative-tools .dep-qtdeclarative .dep-qtdeclarative-tools \
+        .qtsvg .sum-qtsvg .dep-qtsvg
+    rm -rf qt qtshadertools qtdeclarative qtsvg
+else
+    printf '{"qt_suite":"%s","continuing_interrupted_rebuild":true}\n' "$version"
+fi
 # fxc2 (a Windows-only qtshadertools dependency) is installed in the SDK but not
 # on PATH, so contrib would otherwise rebuild it; hold it like the other deps.
 test -f "$prefix/bin/fxc2.exe"
