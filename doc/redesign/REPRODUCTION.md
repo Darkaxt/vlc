@@ -1,5 +1,17 @@
 # Desktop reproduction and recovery
 
+## Weekly1.1.19 continuation (14 December)
+
+Read PLAN M22 for status. Normal1.1.19 merges upstream 9e9e0f04 and Windows MPV 62d2a880.
+New in this cycle: the Windows SDK's Qt is rebuilt to 6.12.1 by
+`tools/windows-player/rebuild-qt-suite.sh` (first pipeline step `sdk-qt`; idempotent through
+`/work/build/contrib/qt-suite-<version>.json`). Its four Qt archives, utf8proc, medialibrary
+0.15.0 and librist come from `prepare-upstream-sources.py` into
+`D:/VLC-Redesign/build/windows-x64/mpv-source-inputs` and are staged to
+`/scratch/mpv-source-inputs` with SHA-512 checks. The previous Qt 6.8.3 SDK is not backed up;
+earlier releases stay reproducible from their published source and symbol assets. The
+medialibrary prefix is `/work/upstream-medialibrary-0.15.0/prefix` (derived from rules.mak).
+
 ## Weekly1.1.18 continuation (7 December)
 
 Read PLAN M21 for status. Normal1.1.18: application source 331356bb, upstream 277d9be7,

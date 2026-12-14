@@ -4,6 +4,16 @@ Version 1, registered 13 October 2026. Owner: Darkaxt. Upstream baseline: VLC ma
 
 ## Authority and current authorization
 
+14 December R62/R111–R113 weekly continuation: integrate upstream master
+`9e9e0f04d831885e6e04a15aa61623bc4bf72094` and move the Windows MPV engine to plain
+Darkaxt/mpv master `62d2a880ee259d101230034e3fae56a51734cf73`, under the same five-platform
+release, source, symbol and license contracts. Upstream's static Qt requirement (6.12.1) is met
+on Windows by rebuilding the SDK's Qt suite from upstream's exact contrib recipe with the fork's
+MinGW patches; medialibrary 0.15.0 (with utf8proc 2.12.0), librist 0.2.21 and freetype
+2.15.0-r2 are source-built Windows overlays whose archives are delivered as corresponding
+source. macOS binds the VideoLAN prebuilt contrib archive of the merged revision; Linux uses
+distribution libraries.
+
 7 December R62/R111–R113 weekly continuation (the Reframe weekly duty the owner
 requested on 18 November): integrate upstream master
 `277d9be723e2163abf03e629fa46596477a8cbee` and move the Windows MPV engine to plain

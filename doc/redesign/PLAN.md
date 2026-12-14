@@ -1,5 +1,39 @@
 # VLC redesign stages and reconciliation
 
+**14 December weekly maintenance: M22 ACTIVE — normal 1.1.19 integration.**
+
+Requirements: R62 and R111–R113, with every delivered interface, playback, profile and
+runtime-provenance contract preserved. Branch `claude/weekly-upstream-20261214` starts from
+master `28c8426ddcc` (M21 closure) and merges upstream master
+`9e9e0f04d831885e6e04a15aa61623bc4bf72094` (192 commits since `277d9be7`) through normal merge
+history (`63f24032d89`). Windows MPV moves from Darkaxt/mpv `b439f4a9` to master
+`62d2a880ee259d101230034e3fae56a51734cf73` (plain branch, no AnimeJaNai; FFmpeg `9a861e96` and
+libplacebo `9fabf6d5` unchanged); source.json, the tarball sha256 in build-mpv-runtime.sh and the
+generated notices move together (`ca3d3a8025e`).
+
+Upstream dependency changes bound per platform:
+- Qt 6.12.1. VLC now requires static Qt ≥ 6.12.1 (qt.hpp static_assert), so the Windows SDK's
+  Qt 6.8.3 is rebuilt in place from upstream's exact contrib recipe by
+  `tools/windows-player/rebuild-qt-suite.sh` (qtbase, qtshadertools host tools, qtdeclarative,
+  qtsvg; host tools in `/work/build/contrib/bin`; every other SDK stamp held after an audited
+  dry run; no network). The fork's three MinGW patches were regenerated on 6.12.1 with zero fuzz
+  and are verified reverse-applied in the built tree; it replaces rebuild-qt-network.sh and
+  rebuild-qt-timers.sh. Linux and macOS use dynamic distribution/Homebrew Qt and are unaffected.
+- medialibrary 0.15.0 with the new utf8proc 2.12.0 dependency (Windows: source-built in
+  `/work/upstream-medialibrary-0.15.0/prefix`; Linux: `libutf8proc-dev`). The database migrates
+  model 39 → 40; the upgrade check now opens a 1.1.18 (model 39) profile.
+- librist 0.2.21: Windows source-built overlay linked into both RIST plugins with link maps.
+- freetype 2.15.0-r2 (named-instance hvf patch): Windows overlay revision bumped.
+- macOS: the prebuilt contrib pin moves to the VideoLAN archive of `9e9e0f04` itself, so no
+  reviewed non-Windows recipe delta remains.
+
+Ledger (source stage; compiled acceptance follows the build):
+- Merge and conflict resolution, fork Qt patches, MPV pin: implemented in source.
+- Dependency overlays, Qt suite rebuild, corresponding-source/notice rows, release-profile and
+  packaging checks, macOS pin, 1.1.19 update version: implemented in source, unvalidated.
+- Pending: Windows build (gated), Linux/macOS CI, Sandbox installer/playback, Qt timer check,
+  medialibrary 39 → 40 migration, clock-rate re-measure, publication, readback, deploy, cleanup.
+
 **7 December weekly maintenance: M21 COMPLETE — normal 1.1.18 published, independently verified and deployed.**
 
 Normal [redesign-v1.1.18](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.18) is Latest

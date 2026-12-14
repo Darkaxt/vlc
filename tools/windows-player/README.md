@@ -33,10 +33,13 @@ guarded translation units once; retries with the same flags reuse completed
 objects. Both modes strip the repaired plugins into the isolated runtime. Stop its owned
 consumers first. This creates a local preview without installation/publication.
 
-The pinned Qt 6.8.3 source is available from the [official archive](https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz); verify it against `contrib/src/qt/SHA512SUMS`.
+The pinned Qt 6.12.1 source is available from the [official archive](https://download.qt.io/archive/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz); verify it against `contrib/src/qt/SHA512SUMS`.
 
-S3 also rebuilds the pinned Qt SDK with `rebuild-qt-network.sh` for native
-Schannel HTTPS. Before rebuilding UPnP or configuring the player, run
+The pipeline's first step, `rebuild-qt-suite.sh`, rebuilds the SDK's static Qt suite
+(qtbase, qtshadertools host tools, qtdeclarative, qtsvg) at the version in
+`contrib/src/main.mak`, from upstream's recipe and the maintained patches, with native
+Schannel HTTPS. Host tools go to `/work/build/contrib/bin`; every other SDK dependency is
+held after an audited dry run, and a matching receipt makes reruns a no-op. Before rebuilding UPnP or configuring the player, run
 `prepare-runtime-crt.sh` to select the patched startup objects and CRT libraries
 into `/work/runtime-crt-only`. Use `-B/work/runtime-crt-only/` in CC/CXX and
 `-L/work/runtime-crt-only` in LDFLAGS, preserving the baseline's other flags.
@@ -45,8 +48,7 @@ full `/work/runtime-fixed/lib` install ahead of contrib libraries: its Windows
 `libupnp.a` import library shadows pupnp and does not implement `UpnpResolveURL`.
 `rebuild-upnp.sh` accepts `VLC_RUNTIME_LIB_DIR` for the selected CRT directory.
 
-S5 also runs `rebuild-qt-timers.sh` against that existing target Qt build before
-linking VLC. The maintained contrib patches make MinGW animation timers and the
+The maintained contrib patches make MinGW animation timers and the
 regular-expression JIT cache owned by `QThreadStorage`, whose destruction runs
 before native TLS storage release.
 It preserves other platforms, timer behavior and ordinary thread completion.
@@ -55,7 +57,7 @@ static SDK/CRT. Its free wrapper only observes the exact emutls allocation
 identity; it does not poison memory or change allocator order. Unpatched Qt
 fails with code 23 before a dangling destructor runs; patched Qt must destroy
 both real timers and the JIT stack and exit normally. Integrated app exits still require separate
-verification. See [Qt's lifetime contract](https://doc.qt.io/qt-6.8/qthreadstorage.html).
+verification. See [Qt's lifetime contract](https://doc.qt.io/qt-6/qthreadstorage.html).
 
 ## S5 preference and bookmark contract
 

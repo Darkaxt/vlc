@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 PATCH='contrib/src/qt/0003-Expose-the-existing-backing-store-swapchain.patch'
-PATCH_SHA256='ec33d822136e1c79faa62b5c112233e9d4cf7edf6787389d904519eabf0e758e'
+PATCH_SHA256='877a083ff30d49dbe6c0f993ed16de19192c00dab68e4aa6529070be181552d5'
 RULES='contrib/src/qt/rules.mak'
 
 def sha(path):
@@ -28,7 +28,7 @@ def verify_qt_accessor(source,runtime,baseline,changes):
     assert {name for name,value in data['before_libraries'].items() if value!=data['after_libraries'][name]}=={'lib/libQt6Gui.a'}
     prefix=Path('/work/build/contrib/x86_64-w64-mingw32')
     assert sha(prefix/'lib/libQt6Gui.a')==data['installed_gui_sha256']
-    assert sha(prefix/'include/QtGui/6.8.3/QtGui/qpa/qplatformbackingstore.h')==data['installed_header_sha256']
+    assert sha(max((prefix/'include/QtGui').glob('6.*/QtGui/qpa/qplatformbackingstore.h'),key=lambda p:tuple(map(int,p.parts[-4].split('.')))))==data['installed_header_sha256']
     for name,expected in data['after_library_stats'].items():
         actual=(prefix/name).stat()
         if actual.st_size!=expected['bytes'] or actual.st_mtime_ns!=expected['mtime_ns']:

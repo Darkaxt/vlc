@@ -27,11 +27,15 @@ def main():
     parser.add_argument('--seed-result', type=Path, required=True)
     parser.add_argument('--fixture', type=Path, required=True)
     parser.add_argument('--scratch', type=Path, required=True)
+    # medialibrary 0.15.0 migrates model 39 (0.14.x, fork 1.1.18) to 40.
+    parser.add_argument('--seed-version', default='1.1.18')
+    parser.add_argument('--from-model', type=int, default=39)
+    parser.add_argument('--to-model', type=int, default=40)
     args = parser.parse_args()
     scratch = args.scratch.resolve()
     assert scratch.drive.upper() == 'D:' and scratch.parent.name.startswith('vlc-s8-') and not scratch.exists()
     seed = json.loads(args.seed_result.read_text())
-    assert seed['passed'] and seed['source_version'] == '1.1.0' and seed['exit_code'] == 0
+    assert seed['passed'] and seed['source_version'] == args.seed_version and seed['exit_code'] == 0
     baseline = database_state(args.profile)
     original = hashlib.sha256((args.profile / 'ml/ml.db').read_bytes()).hexdigest()
     runtime = scratch / 'runtime'
@@ -63,10 +67,11 @@ def main():
         assert 'using medialibrary module "medialibrary"' in log and 'Received first picture' in log
         current = database_state(runtime / 'portable')
         result['after'] = current
-        # The pinned0.14.1 migration38->39 updates only db_model_version.
-        # Preserve media/file identities, history and every other setting.
+        # The migration changes the schema (0.15.0: Subscription, triggers,
+        # indexes, FTS) and db_model_version. Preserve media/file identities,
+        # history and every other setting.
         assert len(baseline['settings']) == len(current['settings']) == 1
-        assert baseline['settings'][0][0] == 38 and current['settings'][0][0] == 39
+        assert baseline['settings'][0][0] == args.from_model and current['settings'][0][0] == args.to_model
         assert current['settings'][0][1:] == baseline['settings'][0][1:]
         assert current['media'] == baseline['media'] and current['files'] == baseline['files']
         assert hashlib.sha256((args.profile / 'ml/ml.db').read_bytes()).hexdigest() == original

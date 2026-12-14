@@ -27,9 +27,9 @@ def verify_codec_sources(repo, commit, libraries, inventory):
     """Bind selected codec versions and archives to the delivered source revision."""
     assert {item['library'] for item in libraries} == {'iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'archive',
                                                        'ebml', 'matroska', 'nfs', 'dav1d', 'gme',
-                                                       'fribidi', 'freetype2', 'ffmpeg'}
+                                                       'fribidi', 'freetype2', 'ffmpeg', 'librist'}
     # contrib rules that do not name their version after the component
-    variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION'}
+    variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION', 'librist': 'LIBRIST_VERSION'}
     overrides = {item['library']: item for item in inventory['vlc_dependency_overrides']}
     for item in libraries:
         component = 'libarchive' if item['library'] == 'archive' else item['library']
@@ -37,7 +37,8 @@ def verify_codec_sources(repo, commit, libraries, inventory):
             return subprocess.check_output(['git', '-C', str(repo), 'show',
                 commit + ':contrib/src/' + component + '/' + name], text=True)
         variable = variables.get(component, component.upper() + '_VERSION')
-        version = re.search(r'^' + variable + r' := ([0-9.]+)$', source('rules.mak'), re.M).group(1)
+        # librist tags carry a leading v (LIBRIST_VERSION := v0.2.21).
+        version = re.search(r'^' + variable + r' := v?([0-9.]+)$', source('rules.mak'), re.M).group(1)
         assert item['version'] == version, component
         override = overrides[item['library']]
         sums = {line.split()[1]: line.split()[0] for line in source('SHA512SUMS').splitlines() if line.strip()}
@@ -50,6 +51,13 @@ def verify_codec_sources(repo, commit, libraries, inventory):
     archive = next(item for item in inventory['archives'] if item['archive'] == aom['archive'])
     return next(item for item in archive['notices']
         if item['archive_path'] == 'libaom-' + aom['version'] + '/PATENTS')
+
+
+def qt_version(repo, commit):
+    """The static Qt version the delivered contrib recipe builds."""
+    text = subprocess.check_output(['git', '-C', str(repo), 'show', commit + ':contrib/src/main.mak'], text=True)
+    major = re.search(r'^QTBASE_VERSION_MAJOR := ([0-9.]+)$', text, re.M).group(1)
+    return major + re.search(r'^QTBASE_VERSION := \$\(QTBASE_VERSION_MAJOR\)(\.[0-9]+)$', text, re.M).group(1)
 
 
 def main():
@@ -245,7 +253,7 @@ def main():
         'upstream_revision': (json.loads((runtime / 'VLC-PLUGIN-BUILDINFO.json').read_text())['upstream_commit']
             if (runtime / 'VLC-PLUGIN-BUILDINFO.json').is_file() else '392bc1d0abdb7396b6c97fef206efa1d23868e19'),
         'source_repository': 'https://github.com/Darkaxt/vlc', 'native': identity,
-        'qt': '6.8.3', 'qt_plugin_sha256': sha256(plugin),
+        'qt': qt_version(repo, args.source_commit), 'qt_plugin_sha256': sha256(plugin),
         'dependency_notices_manifest_sha256': sha256(args.dependency_notices / 'manifest.json'),
         'normal_diagnostic_markers_absent': markers, 'profile': 'Empty portable directory beside vlc.exe',
         'release_symbols_manifest_sha256': sha256(runtime / 'RELEASE-SYMBOLS.json'),

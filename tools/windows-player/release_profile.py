@@ -63,7 +63,8 @@ def configuration_sources_unchanged(source, previous):
         'contrib/src/aom', 'contrib/src/mad', 'contrib/src/libarchive',
         'contrib/src/ebml', 'contrib/src/matroska', 'contrib/src/nfs', 'contrib/src/dav1d',
         'contrib/src/iconv', 'contrib/src/gme', 'contrib/src/fribidi', 'contrib/src/freetype2',
-        'contrib/src/ffmpeg',
+        'contrib/src/ffmpeg', 'contrib/src/librist', 'contrib/src/utf8proc', 'contrib/src/main.mak',
+        'contrib/src/qt', 'contrib/src/qtshadertools', 'contrib/src/qtdeclarative', 'contrib/src/qtsvg',
         'tools/windows-player/configure-player.py',
         'tools/windows-player/configure-upstream-player.sh',
         'tools/windows-player/release_profile.py']

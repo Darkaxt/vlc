@@ -13,7 +13,7 @@ import shutil
 import subprocess
 
 PATCH='0003-Expose-the-existing-backing-store-swapchain.patch'
-PATCH_SHA256='ec33d822136e1c79faa62b5c112233e9d4cf7edf6787389d904519eabf0e758e'
+PATCH_SHA256='877a083ff30d49dbe6c0f993ed16de19192c00dab68e4aa6529070be181552d5'
 
 def sha(path):
     with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
@@ -32,7 +32,7 @@ def main():
     build=qt/'vlc_build'
     prefix=Path('/work/build/contrib/x86_64-w64-mingw32')
     installed=prefix/'lib/libQt6Gui.a'
-    header=prefix/'include/QtGui/6.8.3/QtGui/qpa/qplatformbackingstore.h'
+    header=max((prefix/'include/QtGui').glob('6.*/QtGui/qpa/qplatformbackingstore.h'),key=lambda p:tuple(map(int,p.parts[-4].split('.'))))
     assert installed.is_file() and (build/'build.ninja').is_file()
     root=args.receipt_root
     assert not root.exists(),'Inspect/resume the original dependency repair instead of applying again'

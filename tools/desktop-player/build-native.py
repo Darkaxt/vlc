@@ -541,9 +541,9 @@ def main():
 
     # VLC's required medialibrary ABI is newer than Ubuntu's packaged ABI.
     if not native_mac:  # macOS's full upstream contrib already contains this ABI.
-        medialibrary_url = ('https://code.videolan.org/videolan/medialibrary/-/archive/0.14.1/'
-                            'medialibrary-0.14.1.tar.bz2')
-        medialibrary, record = source(work, 'medialibrary-0.14.1', medialibrary_url)
+        medialibrary_url = ('https://code.videolan.org/videolan/medialibrary/-/archive/0.15.0/'
+                            'medialibrary-0.15.0.tar.bz2')
+        medialibrary, record = source(work, 'medialibrary-0.15.0', medialibrary_url)
         # splitPath() in this pinned ABI stops at a repeated first-folder name,
         # e.g. /home/runner/work/home/... becomes /home/.... Preserve the full
         # root ancestry, and bind both the patch and retained source bytes.

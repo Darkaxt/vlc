@@ -11,7 +11,8 @@ import tarfile
 
 
 # contrib rules.mak names whose version variable is not <COMPONENT>_VERSION.
-VERSION_VARIABLES = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION'}
+VERSION_VARIABLES = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION',
+    'librist': 'LIBRIST_VERSION'}
 # Archives that the delivered VLC plugins/core actually link, per library cohort.
 # Each consumer's GNU linker map must select the overlay member and not the SDK's.
 MULTI_CONSUMERS = {
@@ -21,6 +22,7 @@ MULTI_CONSUMERS = {
     'ffmpeg': {'libavcodec.a': ['avcodec', 'qt'], 'libavformat.a': ['avcodec', 'qt'],
         'libavutil.a': ['avcodec', 'qt', 'swscale', 'postproc', 'soxr', 'stream_out_chromaprint'],
         'libswscale.a': ['swscale']},
+    'librist': {'librist.a': ['rist', 'access_output_rist']},
 }
 
 
@@ -49,7 +51,8 @@ def contrib_version(rules, component):
         # The released archive is named by the major version alone.
         assert re.search(r'^FFMPEG_VERSION := \$\(FFMPEG_MAJVERSION\)$', text, re.M)
     variable = VERSION_VARIABLES.get(component, component.upper() + '_VERSION')
-    return re.search(r'^' + variable + r' := ([0-9.]+)$', text, re.M).group(1)
+    # librist tags its releases with a leading v (LIBRIST_VERSION := v0.2.21).
+    return re.search(r'^' + variable + r' := v?([0-9.]+)$', text, re.M).group(1)
 
 
 def sha(path, algorithm='sha256'):
@@ -142,7 +145,8 @@ def main():
         'iconv': ['bins.patch', '0001-Use-CreateFile2-in-UWP-builds.patch'],
         'gme': [],
         'fribidi': [],
-        'freetype2': ['0001-hvf-Add-tvOS-watchOS-and-visionOS-to-availability-ch.patch'],
+        'freetype2': ['0001-hvf-Add-tvOS-watchOS-and-visionOS-to-availability-ch.patch',
+            '0002-hvf-Honor-the-named-instance-index-in-hvf_face_init.patch'],
         'ffmpeg': ['dxva_vc1_crash.patch', 'h264_early_SAR.patch',
             '0001-avcodec-dxva2-add-support-for-HEVC-RExt-DXVA-profile.patch',
             '0001-avcodec-mpeg12dec-don-t-call-hw-end_frame-when-start.patch',
@@ -155,11 +159,12 @@ def main():
     # contrib applies patches with patch -fp1; libiconv 1.19.1 needs its fuzz.
     fuzzy_patches = {'iconv'}
     # A changed patch set for an unchanged release builds in a new home.
-    revisions = {'zvbi': '-r2'}
+    revisions = {'zvbi': '-r2', 'freetype2': '-r2'}
     # Static consumers that are not named after their library.
     consumers = {'ebml': ('mkv', ['modules/demux/mkv/mkv.cpp']),
         'matroska': ('mkv', ['modules/demux/mkv/mkv.cpp']),
         'nfs': ('nfs', ['modules/access/nfs.c']),
+        'librist': (None, ['modules/access/rist.c', 'modules/access/rist.h', 'modules/access_output/rist.c']),
         'gme': ('gme', ['modules/demux/gme.c']),
         'iconv': (None, ['src/extras/libc.c', 'modules/codec/libass.c', 'modules/codec/zvbi.c']),
         'fribidi': (None, ['modules/text_renderer/freetype/text_layout.c', 'modules/gui/skins2/src/ft2_font.cpp']),
@@ -191,11 +196,12 @@ def main():
         'gme': ('game-music-emu-{v}.tar.gz', 'libgme.a', 'libgme'),
         'fribidi': ('fribidi-{v}.tar.xz', 'libfribidi.a', 'fribidi'),
         'freetype2': ('freetype-{v}.tar.xz', 'libfreetype.a', 'freetype2'),
-        'ffmpeg': ('ffmpeg-{v}.tar.xz', 'libavcodec.a', 'libavcodec')}
+        'ffmpeg': ('ffmpeg-{v}.tar.xz', 'libavcodec.a', 'libavcodec'),
+        'librist': ('librist-v{v}.tar.gz', 'librist.a', 'librist')}
     records = []
     # iconv precedes zvbi, which compiles against its header.
     for component in ('iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'ebml', 'matroska', 'nfs', 'dav1d',
-                      'gme', 'fribidi', 'freetype2', 'ffmpeg'):
+                      'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist'):
         rules_dir = repo / 'contrib/src' / component
         version = contrib_version(rules_dir / 'rules.mak', component)
         template, library, pc = names[component]
@@ -288,10 +294,13 @@ def main():
                     '--ranlib=x86_64-w64-mingw32-gcc-ranlib'], cwd=build, env=env, check=True)
             subprocess.run(['make', '-j1'], cwd=build, env=env, check=True)
             subprocess.run(['make', '-j1', 'install-libs', 'install-headers'], cwd=build, env=env, check=True)
-        elif component in ('fribidi', 'freetype2'):
+        elif component in ('fribidi', 'freetype2', 'librist'):
             options = {'fribidi': ['-Ddocs=false', '-Dbin=false', '-Dtests=false'],
                 'freetype2': ['-Dpng=disabled', '-Dbzip2=disabled', '-Dharfbuzz=disabled',
-                    '-Dbrotli=disabled']}[component]
+                    '-Dbrotli=disabled'],
+                # contrib's Windows GPL configuration: nettle/gnutls from the SDK.
+                'librist': ['-Dbuilt_tools=false', '-Dtest=false', '-Dhave_mingw_pthreads=true',
+                    '-Duse_nettle=true', '-Duse_mbedtls=false']}[component]
             if not (build / 'build.ninja').exists():
                 subprocess.run(['meson', 'setup', str(build), str(source), '--cross-file', str(meson_cross_path),
                     '--prefix', str(prefix), '--libdir', 'lib', '--buildtype', 'release', '-Ddebug=false',
@@ -344,7 +353,8 @@ def main():
             subprocess.run(['cmake', '--build', str(build), '--parallel', '1'], env=env, check=True)
             subprocess.run(['cmake', '--install', str(build)], env=env, check=True)
         for pc_name in {'gme': ['libgme'], 'fribidi': ['fribidi'], 'freetype2': ['freetype2'],
-                        'ffmpeg': ['libavcodec', 'libavformat', 'libavutil', 'libswscale']}.get(component, []):
+                        'ffmpeg': ['libavcodec', 'libavformat', 'libavutil', 'libswscale'],
+                        'librist': ['librist']}.get(component, []):
             pkg_static(prefix / 'lib/pkgconfig' / (pc_name + '.pc'))
         pc_version = version
         if component == 'freetype2':

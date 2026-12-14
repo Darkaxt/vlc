@@ -4,7 +4,9 @@ set -eu
 source_root=${1:?source}
 build_root=${2:?build}
 previous_source=${3:-}
-export VLC_PLAYER_UPSTREAM_PREFIX=/work/upstream-medialibrary-0.14.1/prefix
+medialibrary=$(sed -n 's/^MEDIALIBRARY_VERSION := \([0-9.]*\)$/\1/p' "$source_root/contrib/src/medialibrary/rules.mak")
+test -n "$medialibrary"
+export VLC_PLAYER_UPSTREAM_PREFIX=/work/upstream-medialibrary-$medialibrary/prefix
 export VLC_PLAYER_UPSTREAM_CODEC_PREFIX=/work/upstream-codecs-1.1.1/prefix
 export PATH="/work/build/contrib/bin:$PATH"
 export AUTOM4TE="$source_root/tools/windows-player/autom4te-force.sh"

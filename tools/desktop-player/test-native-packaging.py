@@ -33,6 +33,8 @@ class NativePackagingTest(unittest.TestCase):
         work = Path(sys.argv_scratch) / ('review-archive-' + uuid.uuid4().hex)
         qt = work / 'vlc-build/modules/gui/qt'
         qt.mkdir(parents=True)
+        # A configured build without a Qt archdata override needs no metatypes flag.
+        (work / 'vlc-build/Makefile').write_text('QMAKE6 = qmake6\n')
         overlay = work / 'native-contrib-overlays/archive'
         overlay.mkdir(parents=True)
         prefix = work / 'selected'
@@ -1197,16 +1199,16 @@ class NativePackagingTest(unittest.TestCase):
         scope = {'re': re, 'subprocess': subprocess}
         exec(compile(ast.Module(body=[function], type_ignores=[]), str(path), 'exec'), scope)
         libraries, overrides, archives = [], [], []
-        variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION'}
+        variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION', 'librist': 'LIBRIST_VERSION'}
         for component in ('iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'libarchive', 'ebml', 'matroska',
-                          'nfs', 'dav1d', 'gme', 'fribidi', 'freetype2', 'ffmpeg'):
+                          'nfs', 'dav1d', 'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist'):
             folder = HERE.parents[1] / 'contrib/src' / component
             variable = variables.get(component, component.upper() + '_VERSION')
-            version = re.search(r'^' + variable + r' := ([0-9.]+)$',
+            version = re.search(r'^' + variable + r' := v?([0-9.]+)$',
                                 (folder / 'rules.mak').read_text(), re.M).group(1)
             filename, checksum = next((line.split()[1], line.split()[0])
                 for line in (folder / 'SHA512SUMS').read_text().splitlines()
-                if '-' + version + '.tar.' in line)
+                if ('-' + version + '.tar.' in line or '-v' + version + '.tar.' in line))
             library = 'archive' if component == 'libarchive' else component
             libraries.append(dict(library=library, version=version, archive=filename,
                                   sha512=checksum, archive_sha256='a' * 64))
@@ -1492,7 +1494,9 @@ class NativePackagingTest(unittest.TestCase):
         with patch.dict(os.environ, {'VLC_PLAYER_COMPILE_CACHE': '0',
                 'VLC_PLAYER_COMPILE_CACHE_REASON': 'Verified native ext4 cohort'}), \
                 patch.object(sys, 'argv', arguments), \
-                patch.object(Path, 'read_text', return_value='0::/llm-coordinator/owned\n'), \
+                patch.object(Path, 'read_text', autospec=True, side_effect=lambda path, *a, **k:
+                    'MEDIALIBRARY_VERSION := 0.15.0\n' if path.name == 'rules.mak'
+                    else '0::/llm-coordinator/owned\n'), \
                 patch.object(Path, 'exists', return_value=False), \
                 patch.object(Path, 'is_file', return_value=True), \
                 patch.object(Path, 'read_bytes', return_value=b'bound recipe'), \

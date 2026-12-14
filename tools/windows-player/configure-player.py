@@ -33,7 +33,7 @@ for component, module, library in (('mpg123', 'libmpg123', 'libmpg123.a'),
 shared_codec_modules = {'GME': ('libgme', ['libgme']), 'FREETYPE': ('freetype2', ['freetype2']),
     'FRIBIDI': ('fribidi', ['fribidi']), 'AVCODEC': ('libavcodec', ['libavcodec', 'libavutil']),
     'AVFORMAT': ('libavcodec', ['libavformat', 'libavcodec', 'libavutil']),
-    'SWSCALE': ('libavcodec', ['libswscale'])}
+    'SWSCALE': ('libavcodec', ['libswscale']), 'RIST': ('librist', ['librist'])}
 # Further static archives pulled in through a module's pkg-config Requires.
 codec_dependencies = {'MATROSKA': [('libebml', re.search(r'^EBML_VERSION := ([0-9.]+)$',
     (args.source / 'contrib/src/ebml/rules.mak').read_text(), re.M).group(1), 'libebml.a')]}
@@ -73,7 +73,8 @@ if not args.verify_only:
         env['PKG_CONFIG_PATH'] = str(extra / 'lib/pkgconfig') + ':' + env['PKG_CONFIG_PATH']
         env['PKG_CONFIG_LIBDIR'] = env['PKG_CONFIG_PATH']
         version = subprocess.check_output(['pkg-config', '--modversion', 'medialibrary'], env=env, text=True).strip()
-        assert version == '0.14.1', version
+        assert version == re.search(r'^MEDIALIBRARY_VERSION := ([0-9.]+)$',
+            (args.source / 'contrib/src/medialibrary/rules.mak').read_text(), re.M).group(1), version
         # configure prepends the SDK's pkg-config directory. Bind these two
         # explicit module flags to the independently verified override instead.
         for variable, option in (('MEDIALIBRARY_CFLAGS', '--cflags'), ('MEDIALIBRARY_LIBS', '--libs')):

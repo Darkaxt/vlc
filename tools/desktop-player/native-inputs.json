@@ -326,31 +326,15 @@
       ]
     }
   ],
-  "macos_contrib_commit": "feb817abc85e257adb5cacdbad47a1e41bd43d83",
+  "macos_contrib_commit": "9e9e0f04d831885e6e04a15aa61623bc4bf72094",
   "macos_contrib_triplet_kernel": "19",
   "native_contrib_aom_overlay": {
     "version": "3.15.3",
     "upstream_commit": "2cb78ca89c016df5b15b4f421d8b11e3253cb1a7",
     "url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz"
   },
-  "reviewed_prebuilt_recipe_delta": {
-    "contrib/src/png/SHA512SUMS": "34084c22f60b5d9e35f57f19e418231ac00b971087e6692e1db9603a6834b952",
-    "contrib/src/png/rules.mak": "b163b0107405279b7fd9b1f5778bebe1328efee9eca2b93767fb8ecdbde1b6b2",
-    "contrib/src/zlib/SHA512SUMS": "ffc6dabed7e2e979fb04c884bb73615ec80b360df57a951a2e497eb2ce8580ca",
-    "contrib/src/zlib/rules.mak": "93a6f66c2551fe98ccd64d6eba393b009d032d62c1007a98e3d0ab4a4602e93e",
-    "contrib/src/aom/SHA512SUMS": "0dd1d89e066b7c1e95fdf6fa891cdc0215e2f7ca9c9dd7e7e2d22551a9b20116",
-    "contrib/src/aom/rules.mak": "8fe7c3492bca205d8d925f1cb3cf008b7f61e9387c916e1fdc3ecc709581f016",
-    "contrib/src/main.mak": "d0194c2f66ce33036778e2e4a979a629c1893574f1585e9a46ab32d29d8fdb43",
-    "contrib/src/qt/0001-qsimd.cpp-add-missing-stdlib.h-for-getenv.patch": "af1a61f6e23203c04f3b08d471c172414040e2d8bb94627edcecbb76c4fa5e7a",
-    "contrib/src/qt/rules.mak": "fb301b616061ba75d7c11242f1d9a27fb31e46507a767472b3b6cdcc1312a8fb",
-    "contrib/src/qt/0001-rhi-d3d11-fix-availability-on-Windows-7-with-the-pla.patch": "0397f5e89391fa598b6940adfd4259c8fe92795a7d9e0f0429e8d3687355433f",
-    "contrib/src/qt/0001-rhi-d3d11-emulate-constant-buffer-offsetting-if-ther.patch": "34a8f3b86d698701006367d5b91770bf310ce09d860f8282788b1f1f7be9d265",
-    "contrib/src/libarchive/rules.mak": "c5ad27f50e2ee5241751ce2981950b9e9f1a50584684a0dabc769b3ca7556f8e",
-    "contrib/src/libarchive/SHA512SUMS": "eaeb1f42c9be7eee34cddd69a18d3946f0f81ab5ad430885552ab733103b6a91",
-    "contrib/src/qtshadertools/rules.mak": "23ccaac1dc03c3ec83827bb16e4b48963fe321c616d66051ba4293c24af5ca3c",
-    "contrib/src/qtwayland/rules.mak": "347b2fed921affa2b25350ceb93ed9e127a1cbd9a4ac973ab6f071c074679422"
-  },
-  "reviewed_prebuilt_recipe_delta_reason": "The pinned VideoLAN archive (feb817ab, the last upstream contrib/CI change before upstream 277d9be7) already contains the merged recipes, including FFmpeg 9.1, freetype 2.15.0, fribidi 1.0.18, gme 0.6.6, libiconv 1.19.1, the zvbi GPL-2-only removal, the libebml/libmatroska security patches, libnfs 8.0.1 with its gnutls pkg-config export, dav1d 1.5.5 and the gnutls 3.7/nettle 3.10 minimums. AOM3.15.3, libpng1.6.59, zlib1.4 and libarchive3.8.11 are still built from exact source archives as explicit overlays with actual archive-member link maps. Qt recipes/Windows7 RHI patches are not used by Homebrew Qt. Preserve all other libraries in the pinned native archive.",
+  "reviewed_prebuilt_recipe_delta": {},
+  "reviewed_prebuilt_recipe_delta_reason": "The pinned VideoLAN archive (9e9e0f04, the merged upstream revision itself) contains every merged recipe, including Qt 6.12.1, medialibrary 0.15.0 with utf8proc 2.12.0, librist 0.2.21, freetype 2.15.0-r2 and the sqlite feature trim, so no reviewed non-Windows recipe delta remains. AOM, libpng, zlib and libarchive are still built from exact source archives as explicit overlays with actual archive-member link maps. The fork's Qt and upnp patches are Windows-only and unused by Homebrew Qt. Preserve all other libraries in the pinned native archive.",
   "stock_libplacebo": {
     "version": "7.387.0",
     "repository": "haasn/libplacebo",

@@ -5,7 +5,7 @@ source_root=${1:-/work/src}
 build_root=${2:-/work/build/win64}
 runtime=${3:-/scratch/runtime}
 case "${4:-build}" in
-    build) start=sdk-network ;;
+    build) start=sdk-qt ;;
     shaders) start=shaderc ;;
     placebo) start=libplacebo ;;
     spirv-cross|ffmpeg|mpv|player) start=$4 ;;

@@ -13,7 +13,7 @@ def main():
     parser.add_argument('--upstream-ref', required=True)
     parser.add_argument('--destination', required=True, type=Path)
     parser.add_argument('--receipt', required=True, type=Path)
-    parser.add_argument('--components', nargs='+', choices=['medialibrary', 'aom', 'mad', 'mpg123', 'zvbi', 'zlib', 'png', 'ebml', 'matroska', 'nfs', 'dav1d', 'iconv', 'gme', 'fribidi', 'freetype2', 'ffmpeg'], default=['medialibrary'])
+    parser.add_argument('--components', nargs='+', choices=['medialibrary', 'aom', 'mad', 'mpg123', 'zvbi', 'zlib', 'png', 'ebml', 'matroska', 'nfs', 'dav1d', 'iconv', 'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist', 'utf8proc', 'qtbase', 'qtshadertools', 'qtdeclarative', 'qtsvg'], default=['medialibrary'])
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[2]
     revision = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', args.upstream_ref], text=True).strip()
@@ -36,14 +36,29 @@ def main():
         'gme': ('GME', 'game-music-emu-{v}.tar.gz', 'https://github.com/libgme/game-music-emu/archive/refs/tags/{v}.tar.gz'),
         'fribidi': ('FRIBIDI', 'fribidi-{v}.tar.xz', 'https://github.com/fribidi/fribidi/releases/download/v{v}/fribidi-{v}.tar.xz'),
         'freetype2': ('FREETYPE2', 'freetype-{v}.tar.xz', 'https://download.savannah.gnu.org/releases/freetype/freetype-{v}.tar.xz'),
-        'ffmpeg': ('FFMPEG_MAJ', 'ffmpeg-{v}.tar.xz', 'https://ffmpeg.org/releases/ffmpeg-{v}.tar.xz')}
+        'ffmpeg': ('FFMPEG_MAJ', 'ffmpeg-{v}.tar.xz', 'https://ffmpeg.org/releases/ffmpeg-{v}.tar.xz'),
+        'librist': ('LIBRIST', 'librist-v{v}.tar.gz', 'https://code.videolan.org/rist/librist/-/archive/v{v}/librist-v{v}.tar.gz'),
+        'utf8proc': ('UTF8PROC', 'utf8proc-{v}.tar.gz', 'https://github.com/JuliaStrings/utf8proc/releases/download/v{v}/utf8proc-{v}.tar.gz')}
+    # Qt modules share the version declared in contrib/src/main.mak.
+    for module, package in (('qtbase', 'qt'), ('qtshadertools', 'qtshadertools'),
+                            ('qtdeclarative', 'qtdeclarative'), ('qtsvg', 'qtsvg')):
+        definitions[module] = ('QTBASE', module + '-everywhere-src-{v}.tar.xz',
+            'https://download.qt.io/archive/qt/{m}/{v}/submodules/' + module + '-everywhere-src-{v}.tar.xz', package)
     records = []
     for component in args.components:
+        variable, template, location, *package = definitions[component]
+        package = package[0] if package else component
         def source(name):
-            return subprocess.check_output(['git', '-C', str(repo), 'show', revision + ':contrib/src/' + component + '/' + name], text=True)
-        variable, template, location = definitions[component]
-        version = re.search(r'^' + variable + r'_VERSION := ([0-9.]+)$', source('rules.mak'), re.M).group(1)
-        name, url = template.format(v=version), location.format(v=version)
+            return subprocess.check_output(['git', '-C', str(repo), 'show', revision + ':contrib/src/' + package + '/' + name], text=True)
+        if variable == 'QTBASE':
+            main = subprocess.check_output(['git', '-C', str(repo), 'show', revision + ':contrib/src/main.mak'], text=True)
+            major = re.search(r'^QTBASE_VERSION_MAJOR := ([0-9.]+)$', main, re.M).group(1)
+            version = major + re.search(r'^QTBASE_VERSION := \$\(QTBASE_VERSION_MAJOR\)(\.[0-9]+)$', main, re.M).group(1)
+        else:
+            # librist tags carry a leading v (LIBRIST_VERSION := v0.2.21).
+            major = None
+            version = re.search(r'^' + variable + r'_VERSION := v?([0-9.]+)$', source('rules.mak'), re.M).group(1)
+        name, url = template.format(v=version), location.format(v=version, m=major)
         expected = {line.split()[1]: line.split()[0] for line in source('SHA512SUMS').splitlines() if line.strip()}[name]
         assert re.fullmatch('[0-9a-f]{128}', expected)
         path = destination / name

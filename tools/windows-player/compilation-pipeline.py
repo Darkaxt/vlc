@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import resource
 import subprocess
 import sys
@@ -65,8 +66,7 @@ def main():
     py = lambda name, *values: [sys.executable, '-B', str(tools / name), *map(str, values)]
     runtime_recipe = lambda phase: sh('build-mpv-runtime.sh', phase)
     steps = [
-        ('sdk-network', sh('rebuild-qt-network.sh')),
-        ('sdk-lifetimes', sh('rebuild-qt-timers.sh')),
+        ('sdk-qt', sh('rebuild-qt-suite.sh')),
         ('mpv-setup', runtime_recipe('setup')),
         ('shaderc', runtime_recipe('shaderc')),
         ('spirv-cross', runtime_recipe('spirv-cross')),
@@ -91,6 +91,8 @@ def main():
         # Source/API changes require the full configured plugin graph. Retain
         # source-built MPV/SDK prerequisites; update only the required library.
         steps = [
+            # Idempotent: reuses a matching Qt suite receipt, else rebuilds Qt.
+            ('sdk-qt', sh('rebuild-qt-suite.sh')),
             ('upstream-medialibrary', py('build-upstream-medialibrary.py')),
             ('upstream-runtime', py('prepare-upstream-runtime.py', '--runtime', args.runtime, '--notices', notices)),
             ('runtime', py('stage-built-mpv-runtime.py', '--prefix', '/work/mpv-runtime/prefix',
@@ -142,7 +144,7 @@ def main():
     run = len(state['attempts']) + 1
     log_root = args.state.parent / ('run-%04d' % run)
     recipes = ('compilation-pipeline.py', 'build-mpv-runtime.sh', 'build-player.sh',
-        'cache-toolchain.py', 'qt-objects.mk', 'rebuild-qt-network.sh', 'rebuild-qt-timers.sh',
+        'cache-toolchain.py', 'qt-objects.mk', 'rebuild-qt-suite.sh',
         'stage-built-mpv-runtime.py', 'inventory-dependency-notices.py', 'install-ffmpeg-files.py',
         'initialize-player-build.sh', 'configure-player.py', 'release_profile.py', 'release-profile-objects.mk', 'check-mpv-plugin-abi.py', 'release_symbols.py',
         'build-upstream-medialibrary.py', 'prepare-upstream-runtime.py', 'configure-upstream-player.sh',
@@ -182,7 +184,9 @@ def main():
 
     environment = dict(os.environ, JOBS='1', CMAKE_BUILD_PARALLEL_LEVEL='1', CARGO_BUILD_JOBS='1', PYTHONDONTWRITEBYTECODE='1')
     if full or current:
-        environment['VLC_PLAYER_UPSTREAM_PREFIX'] = '/work/upstream-medialibrary-0.14.1/prefix'
+        medialibrary = re.search(r'^MEDIALIBRARY_VERSION := ([0-9.]+)$',
+            (args.source / 'contrib/src/medialibrary/rules.mak').read_text(), re.M).group(1)
+        environment['VLC_PLAYER_UPSTREAM_PREFIX'] = '/work/upstream-medialibrary-' + medialibrary + '/prefix'
         environment['VLC_PLAYER_UPSTREAM_CODEC_PREFIX'] = '/work/upstream-codecs-1.1.1/prefix'
     if args.release_symbols:
         environment['VLC_PLAYER_RELEASE_SYMBOLS'] = str(args.release_symbols)
