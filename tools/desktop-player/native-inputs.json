@@ -350,6 +350,7 @@
     "contrib/src/qt/0001-Mingw-own-animation-timers-in-QThreadStorage.patch",
     "contrib/src/qt/0002-Mingw-own-regex-JIT-in-QThreadStorage.patch",
     "contrib/src/qt/0003-Expose-the-existing-backing-store-swapchain.patch",
+    "contrib/src/qt/0004-Mingw-skip-released-thread-data-at-thread-exit.patch",
     "contrib/src/qt/rules.mak",
     "contrib/src/upnp/mingw-posix-aliases.patch",
     "contrib/src/upnp/rules.mak"
