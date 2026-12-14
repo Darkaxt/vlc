@@ -50,7 +50,11 @@ targets='.qt-tools .qtshadertools-tools .qtdeclarative-tools .qt .qtdeclarative 
 qt_packages=' qt qt-tools qtshadertools qtshadertools-tools qtdeclarative qtdeclarative-tools qtsvg '
 held=
 for round in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
-    plan=$(make -n TARBALLS="$archive_dir" $held $targets)
+    # make -n still executes recipe lines marked '+' or naming $(MAKE) (upstream's
+    # '+$(CMAKEBUILD)' among them), so the planning pass replaces those build
+    # commands with ':'; only the printed plan is used.
+    plan=$(make -n TARBALLS="$archive_dir" CMAKEBUILD=: MAKEBUILD=: MAKEBUILDDIR=: MESONBUILD=: \
+        $held $targets)
     extra=$(printf '%s\n' "$plan" | sed -n 's/^touch \(-r [^ ]* \)\{0,1\}\.dep-\([^ ]*\)$/\2/p' | sort -u |
         while read -r package; do
             case "$qt_packages" in *" $package "*) ;; *) printf '%s\n' "$package" ;; esac
