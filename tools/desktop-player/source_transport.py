@@ -63,6 +63,23 @@ def retrieve(url, destination, source=None):
                     except OSError as next_failure:
                         failure = next_failure
             raise failure
+    elif (os.environ.get('GITHUB_ACTIONS') == 'true' and parsed.scheme == 'https'
+            and parsed.netloc == 'ftpmirror.gnu.org' and not parsed.query):
+        # GNU's redirector sends each request to a random volunteer mirror, some
+        # of which serve certificates that do not verify or stale trees. The GNU
+        # primary server and the kernel.org mirror carry the same exact path; the
+        # caller's original checksum still decides acceptance.
+        failure = None
+        for candidate in (url, 'https://ftp.gnu.org/gnu' + parsed.path,
+                          'https://mirrors.kernel.org/gnu' + parsed.path):
+            if failure is not None:
+                print('SOURCE MIRROR ' + url + ' -> ' + candidate + ': ' + str(failure), flush=True)
+            try:
+                urllib.request.urlretrieve(candidate, destination)
+                return
+            except OSError as error:
+                failure = error
+        raise failure
     elif os.environ.get('GITHUB_ACTIONS') == 'true' and parsed.scheme == 'https':
         # Upstream hosts (SourceForge redirectors in particular) intermittently
         # time out from hosted runners. A connection failure or 5xx requests the

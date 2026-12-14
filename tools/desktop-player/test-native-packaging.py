@@ -267,6 +267,24 @@ class NativePackagingTest(unittest.TestCase):
                 transport.retrieve(url, target)
             self.assertEqual(direct.call_count, 1)
 
+    def test_ci_gnu_redirector_sources_fall_back_to_the_gnu_primary_and_kernel_mirror(self):
+        import source_transport as transport
+        target = Path('/owned/exact.download')
+        url = 'https://ftpmirror.gnu.org/gettext/gettext-1.0.tar.gz'
+        primary = 'https://ftp.gnu.org/gnu/gettext/gettext-1.0.tar.gz'
+        kernel = 'https://mirrors.kernel.org/gnu/gettext/gettext-1.0.tar.gz'
+        certificate = transport.urllib.error.URLError('certificate verify failed')
+        with patch.dict(transport.os.environ, {'GITHUB_ACTIONS':'true'}, clear=True),                 patch.object(transport.time, 'sleep') as sleep,                 patch.object(transport.urllib.request, 'urlretrieve') as direct:
+            direct.side_effect = [certificate, None]
+            transport.retrieve(url, target)
+            self.assertEqual(direct.call_args_list, [unittest.mock.call(url, target), unittest.mock.call(primary, target)])
+            direct.reset_mock()
+            direct.side_effect = certificate
+            with self.assertRaisesRegex(transport.urllib.error.URLError, 'certificate'):
+                transport.retrieve(url, target)
+            self.assertEqual(direct.call_args_list, [unittest.mock.call(u, target) for u in (url, primary, kernel)])
+            sleep.assert_not_called()
+
     def test_ci_ubuntu_pool_sources_use_the_runner_mirror_after_a_global_failure(self):
         import source_transport as transport
         target = Path('/owned/exact.download')
