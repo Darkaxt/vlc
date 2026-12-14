@@ -35,6 +35,11 @@ def main():
                 continue
             if path.name in ('MPV-BUILDINFO.json', 'RELEASE-SYMBOLS.json', 'VLC-PLUGIN-BUILDINFO.json'):
                 continue
+            # The in-place Qt 6.8 backing-store repair record describes the retained
+            # libraries; the Qt suite is now rebuilt from source with that patch
+            # (rebuild-qt-suite.sh), so the record does not apply to a fresh candidate.
+            if path.name == 'VLC-QT-BACKINGSTORE-REPAIR.json':
+                continue
             assert not path.is_symlink()
             if path.is_file():
                 target = args.runtime / relative
