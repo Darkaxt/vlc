@@ -11,6 +11,19 @@ export VLC_PLAYER_UPSTREAM_CODEC_PREFIX=/work/upstream-codecs-1.1.1/prefix
 export PATH="/work/build/contrib/bin:$PATH"
 export AUTOM4TE="$source_root/tools/windows-player/autom4te-force.sh"
 test -x "$AUTOM4TE"
+# moc/uic/rcc/qmlcachegen outputs are regenerated only when their inputs change, not
+# when Qt itself does; output of another Qt version fails to compile ("The moc has
+# changed too much"). Clean the Qt module's generated files and objects once per Qt.
+reconcile_qt_outputs() {
+    qt_version=$(/work/build/contrib/bin/qmake6 -query QT_VERSION)
+    case "$qt_version" in 6.*.*) ;; *) echo "unparsed Qt version: $qt_version" >&2; return 2 ;; esac
+    stamp="$build_root/modules/gui/qt/.qt-generated-version"
+    if test "$(cat "$stamp" 2>/dev/null)" != "$qt_version"; then
+        make -C "$build_root/modules/gui/qt" clean
+        printf '%s\n' "$qt_version" > "$stamp"
+        printf '{"qt_generated_outputs_cleaned_for":"%s"}\n' "$qt_version"
+    fi
+}
 if test -n "$previous_source"; then
     changed=0
     python3 "$source_root/tools/windows-player/release_profile.py" \
@@ -19,6 +32,7 @@ if test -n "$previous_source"; then
         0)
             python3 "$source_root/tools/windows-player/configure-player.py" \
                 --source "$source_root" --build "$build_root" --verify-only
+            reconcile_qt_outputs
             exit 0 ;;
         3) ;; # Actual configuration inputs changed; preserve objects and reconcile.
         *) exit "$changed" ;;
@@ -37,4 +51,5 @@ python3 "$source_root/tools/windows-player/configure-player.py" --source "$sourc
 if test "$cache_enabled" != 0; then
     python3 "$source_root/tools/windows-player/cache-toolchain.py" release
 fi
+if test "$configure_result" = 0; then reconcile_qt_outputs; fi
 exit "$configure_result"
