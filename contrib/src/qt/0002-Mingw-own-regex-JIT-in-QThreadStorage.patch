@@ -1,4 +1,4 @@
-Qt 6.8.3 MinGW: own the regex JIT cache in QThreadStorage.
+Qt MinGW: own the regex JIT cache in QThreadStorage.
 
 The S5 integrated native exit regression reaches PcreJitStackFree from
 winpthreads after GCC emutls has freed the unique_ptr storage. This is the
@@ -8,8 +8,8 @@ original owner. No JIT feature, destructor or thread cleanup is disabled.
 
 --- a/src/corelib/text/qregularexpression.cpp
 +++ b/src/corelib/text/qregularexpression.cpp
-@@ -4,6 +4,9 @@
- // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+@@ -5,6 +5,9 @@
+ // Qt-Security score:critical reason:data-parser
  
  #include "qregularexpression.h"
 +#if defined(Q_OS_WIN) && defined(__MINGW32__)
@@ -18,7 +18,7 @@ original owner. No JIT feature, destructor or thread cleanup is disabled.
  
  #include <QtCore/qcoreapplication.h>
  #include <QtCore/qhashfunctions.h>
-@@ -956,7 +959,18 @@
+@@ -971,7 +974,18 @@ struct PcreJitStackFree
              pcre2_jit_stack_free_16(stack);
      }
  };
@@ -37,7 +37,7 @@ original owner. No JIT feature, destructor or thread cleanup is disabled.
  }
  
  /*!
-@@ -964,7 +978,7 @@
+@@ -979,7 +993,7 @@ Q_CONSTINIT static thread_local std::unique_ptr<pcre2_jit_stack_16, PcreJitStack
  */
  static pcre2_jit_stack_16 *qtPcreCallback(void *)
  {
@@ -46,7 +46,7 @@ original owner. No JIT feature, destructor or thread cleanup is disabled.
  }
  
  /*!
-@@ -1060,10 +1074,10 @@
+@@ -1075,10 +1089,10 @@ static int safe_pcre2_match_16(const pcre2_code_16 *code,
      int result = pcre2_match_16(code, subject, length,
                                  startOffset, options, matchData, matchContext);
  

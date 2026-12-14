@@ -1,4 +1,4 @@
-Qt 6.8.3 MinGW: destroy animation timers in their owning QThread.
+Qt MinGW: destroy animation timers in their owning QThread.
 
 The native S5 shutdown regression reaches the timer's unique_ptr destructor
 from winpthreads after GCC emutls has freed that unique_ptr's storage. Use Qt's
@@ -12,17 +12,17 @@ https://sourceforge.net/p/mingw-w64/bugs/727/
 
 --- a/src/corelib/animation/qabstractanimation.cpp
 +++ b/src/corelib/animation/qabstractanimation.cpp
-@@ -115,6 +115,9 @@
- #include <QtCore/qmath.h>
+@@ -121,6 +121,9 @@
  #include <QtCore/qcoreevent.h>
+ #include <QtCore/qnumeric.h>
  #include <QtCore/qpointer.h>
 +#if defined(Q_OS_WIN) && defined(__MINGW32__)
 +#include <QtCore/qthreadstorage.h>
 +#endif
  #include <QtCore/qscopedvaluerollback.h>
  
- #define DEFAULT_TIMER_INTERVAL 16
-@@ -194,6 +197,14 @@
+ #include <QtCore/q26numeric.h>
+@@ -218,6 +221,14 @@ QUnifiedTimer::~QUnifiedTimer()
  QUnifiedTimer *QUnifiedTimer::instance(bool create)
  {
      QUnifiedTimer *inst;
@@ -37,7 +37,7 @@ https://sourceforge.net/p/mingw-w64/bugs/727/
      static thread_local std::unique_ptr<QUnifiedTimer> unifiedTimer;
      if (create && !unifiedTimer) {
          inst = new QUnifiedTimer;
-@@ -201,6 +212,7 @@
+@@ -225,6 +236,7 @@ QUnifiedTimer *QUnifiedTimer::instance(bool create)
      } else {
          inst = unifiedTimer.get();
      }
@@ -45,7 +45,7 @@ https://sourceforge.net/p/mingw-w64/bugs/727/
      return inst;
  }
  
-@@ -527,6 +539,14 @@
+@@ -553,6 +565,14 @@ QAnimationTimer *QAnimationTimer::instance(bool create)
  {
      QAnimationTimer *inst;
  #if QT_CONFIG(thread)
@@ -60,7 +60,7 @@ https://sourceforge.net/p/mingw-w64/bugs/727/
      static thread_local std::unique_ptr<QAnimationTimer> animationTimer;
      if (create && !animationTimer) {
          inst = new QAnimationTimer;
-@@ -534,6 +554,7 @@
+@@ -560,6 +580,7 @@ QAnimationTimer *QAnimationTimer::instance(bool create)
      } else {
          inst = animationTimer.get();
      }

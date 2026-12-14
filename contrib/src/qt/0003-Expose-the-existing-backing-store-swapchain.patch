@@ -17,8 +17,8 @@ Only qplatformbackingstore.cpp and the retained QtGui archive need rebuilding.
  #include <private/qbackingstorerhisupport_p.h>
  #include <private/qbackingstoredefaultcompositor_p.h>
  #include <private/qwindow_p.h>
-@@ -216,9 +217,15 @@ QPlatformBackingStore::FlushResult QPlatformBackingStore::rhiFlush(QWindow *window,
-                                                                    bool translucentBackground)
+@@ -218,9 +219,15 @@ QPlatformBackingStore::FlushResult QPlatformBackingStore::rhiFlush(QWindow *wind
+                                                                    qreal sourceTransformFactor)
  {
      auto &surfaceSupport = d_ptr->surfaceSupport[window->surfaceType()];
 +    auto *swapchain = surfaceSupport.rhiSupport.swapChainForWindow(window);
@@ -32,9 +32,10 @@ Only qplatformbackingstore.cpp and the retained QtGui archive need rebuilding.
 -        surfaceSupport.rhiSupport.swapChainForWindow(window),
 +        swapchain,
          window, sourceDevicePixelRatio, region, offset, textures,
-         translucentBackground);
+         translucentBackground, sourceTransformFactor);
  }
-@@ -398,5 +405,6 @@ QRhi *QPlatformBackingStore::rhi(QWindow *window) const
+@@ -399,6 +406,7 @@ QRhi *QPlatformBackingStore::rhi(QWindow *window) const
+ 
  void QPlatformBackingStore::graphicsDeviceReportedLost(QWindow *window)
  {
 +    window->setProperty("_vlc_widget_rhi", QVariant());
