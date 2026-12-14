@@ -11,7 +11,7 @@ else
     sudo tee /etc/apt/sources.list.d/modern-vlc-build.sources >/dev/null <<'SOURCES'
 Types: deb-src
 URIs: https://archive.ubuntu.com/ubuntu/
-Suites: noble noble-updates
+Suites: noble noble-updates noble-security
 Components: main universe restricted multiverse
 Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 SOURCES
