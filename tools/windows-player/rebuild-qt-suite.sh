@@ -22,9 +22,14 @@ identity=$(cd "$contrib" && cat main.mak qt/rules.mak qt/*.patch qt/SHA512SUMS q
     qtshadertools/SHA512SUMS qtdeclarative/rules.mak qtdeclarative/SHA512SUMS qtsvg/rules.mak qtsvg/SHA512SUMS \
     "$source_root/tools/windows-player/rebuild-qt-suite.sh" | sha256sum | cut -d' ' -f1)
 receipt="$host/qt-suite-$version.json"
+# Qt 6.12 moved the package version from Qt6ConfigVersion.cmake into the
+# Qt6ConfigVersionImpl.cmake it includes; older SDKs keep it in the former.
+cmake_version_matches() {
+    grep -qs "^set(PACKAGE_VERSION \"$version\")$" "$prefix/lib/cmake/Qt6/Qt6ConfigVersionImpl.cmake" "$prefix/lib/cmake/Qt6/Qt6ConfigVersion.cmake"
+}
 if test -f "$receipt" && grep -q "\"identity\": \"$identity\"" "$receipt"; then
     test "$("$host/bin/qmake6" -query QT_VERSION)" = "$version"
-    grep -q "set(PACKAGE_VERSION \"$version\")" "$prefix/lib/cmake/Qt6/Qt6ConfigVersion.cmake"
+    cmake_version_matches
     printf '{"qt_suite":"%s","reused_receipt":"%s"}\n' "$version" "$receipt"
     exit 0
 fi
@@ -90,7 +95,7 @@ fi
 printf '{"qt_suite":"%s","held_dependencies":"%s"}\n' "$version" "$held"
 make -j1 TARBALLS="$archive_dir" $held $targets
 test "$("$host/bin/qmake6" -query QT_VERSION)" = "$version"
-grep -q "set(PACKAGE_VERSION \"$version\")" "$prefix/lib/cmake/Qt6/Qt6ConfigVersion.cmake"
+cmake_version_matches
 test -f "$prefix/lib/libQt6Network.a"
 grep -q 'schannel' "$prefix/mkspecs/modules/qt_lib_network.pri"
 for library in Core Gui Widgets Network Qml Quick QuickControls2 QuickLayouts Svg; do
