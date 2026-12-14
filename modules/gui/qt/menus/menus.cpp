@@ -861,9 +861,9 @@ QMenu* VLCMenuBar::PopupMenu( qt_intf_t *p_intf, bool show, bool deferSubmenus )
             else build(p_intf,submenu);
         };
         addSubmenu(menu,qtr("Playback"),NavigMenu);
-        addSubmenu(menu,qtr("Video"),VideoMenu);
-        addSubmenu(menu,qtr("Audio"),AudioMenu);
-        addSubmenu(menu,qtr("Subtitle"),[](qt_intf_t *ctx,QMenu *sub) { SubtitleMenu(ctx,sub,true); });
+        addSubmenu(menu,qtr("Video"),[](qt_intf_t *,QMenu *sub) { VideoMenu(sub); });
+        addSubmenu(menu,qtr("Audio"),[](qt_intf_t *,QMenu *sub) { AudioMenu(sub); });
+        addSubmenu(menu,qtr("Subtitle"),[](qt_intf_t *,QMenu *sub) { SubtitleMenu(sub,true); });
         auto *more=menu->addMenu(qtr("More Settings"));
         addSubmenu(more,qtr("Tools"),ToolsMenu);
         addSubmenu(more,qtr("Interface"),ViewMenu);
