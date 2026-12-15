@@ -1,6 +1,43 @@
 # VLC redesign stages and reconciliation
 
-**14 December weekly maintenance: M22 ACTIVE — normal 1.1.19 integration.**
+**14 December weekly maintenance: M22 COMPLETE — normal 1.1.19 published, independently verified and deployed.**
+
+Normal [redesign-v1.1.19](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.19) is Latest
+with all 29 assets (Windows 5, macOS arm64 6, Linux x86_64 and aarch64 8 each, plus manifest and
+SHA256SUMS), tag target and compiled application source `cf7877a5`, integrated upstream `9e9e0f04`
+(192 commits since `277d9be7`) and Windows MPV `62d2a880`. All 29 public assets were downloaded
+again and SHA256 verified with the tag checked exact (`verification/public-artifact-readback.json`,
+`published-tag.json`); a name scan of 27,226 archive members found no private Dolby Vision clip or
+receipt (`verification/private-name-scan.json`). Producers: Windows run135 (build ticket
+3c71246c), linux-x86_64 and linux-aarch64 run 49321219367 (`51f5a9f2`), macos-arm64 run
+49419891960 (`9d42cf63`). macOS Intel is dropped by the owner's decision (`7ea4854a`); macOS
+arm64 now builds on `macos-latest` and its minimum follows the runner, so the packaged
+`LSMinimumSystemVersion` is 26.0 (owner policy 14 December: no old-OS support; `e6cbb195`).
+Pinned macos-15 and macos-26 labels were never allocated that day; the gettext download then
+failed when ftpmirror.gnu.org redirected to a mirror with an invalid certificate, so
+`source_transport.py` now falls back to ftp.gnu.org and mirrors.kernel.org (`9d42cf63`, with a
+test; 95 packaging tests pass). The clock revert stays (0.93 media/wall in plain and seek modes,
+`verification/windows/clock-rate-1.1.19.json`). Deployed to `D:\Tools\Modern VLC` (1,743 files
+verified, portable profile carried, ml.db backed up before the model 39 → 40 migration, headless
+dummy quit logs no stale plugins cache, HKCU open commands keep `--started-from-file`); retention
+promoted to 1.1.19.
+Cleanup (owner rule 15 December: no old releases or similar leftovers on the PC): the 1.1.17 and
+1.1.18 release folders, the previous deployed tree, superseded staging shares, the local copies
+of published assets except the win64 portable zip, manifest and sums, and old one-off cycle
+scripts (transaction `117ed7c0`, 22,027 files, 13.7 GB, 0 residuals); the packaging worktree
+(`a5a0b5d8`) and D: scratch including the Sandbox QA mapping (`c39d904f`, 1.8 GB); in the distro,
+41 superseded candidates and old MPV trees (gated `native-trim-apply-1.1.19.py`, ticket
+`cd994852`, 24.1 GiB logical, 19.6 GiB freed) and 89 unbound 1.1.12-era leftovers (gated
+`native-leftover-trim-1.1.19.py`, ticket `96cafe48`), FITRIM run after each. build-retention.json
+no longer points at an old release folder: the two run125 reports it cites moved to
+`releases/1.1.19/verification/previous-1.1.18` with unchanged hashes, and the parked native
+cleanup lists now point at the trim report. Receipts in `releases/1.1.19/verification/final-cleanup`.
+Next-cycle work items (QA findings present unchanged in published 1.1.18, so not M22
+requirements): the "Add subtitle file" picker forces Qt's non-native QFileDialog
+(`player_media_tools.cpp:451-477`) whose body renders transparent, and a paused subtitle sits
+behind the persistent bottom controls; verify with a Sandbox screenshot of the picker and of a
+paused subtitle clear of the controls.
+blockers = 0, tracked_deferrals = 0. The historical M22 integration record follows.
 
 Requirements: R62 and R111–R113, with every delivered interface, playback, profile and
 runtime-provenance contract preserved. Branch `claude/weekly-upstream-20261214` starts from
@@ -52,10 +89,7 @@ Ledger:
   render) and two should-fix issues, both identical in published 1.1.18: the "Add subtitle
   file" picker forces Qt's non-native QFileDialog (`player_media_tools.cpp:451-477`) whose body
   renders transparent, and a paused subtitle sits behind the persistent bottom controls (no
-  subtitle-avoid-controls logic). tracked_deferral: both to the next weekly stage (M23),
-  verified by a Sandbox screenshot of the picker and a paused subtitle clear of the controls.
-- Pending: macOS arm64 package, clock-rate re-measure (needs its 600 s native.mkv fixture),
-  release index, publication, readback, private-name scan, deploy, retention and cleanup.
+  subtitle-avoid-controls logic). Both moved to next-cycle work items at closure (see above).
 
 **7 December weekly maintenance: M21 COMPLETE — normal 1.1.18 published, independently verified and deployed.**
 
