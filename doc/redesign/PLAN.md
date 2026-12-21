@@ -52,12 +52,34 @@ Ledger:
 - Audit round 1 (Astra, BLOCK at `15633499`): fixed the Qt < 6.8 accessibility guard, the
   private-build `focusOutEvent` definition, ResumeDialog `click()` on Qt 6.4, and reworked the
   subtitle lift (transient SPU field, best-effort mpv write, floating player excluded).
-- Windows: run136 building from `15633499` (ticket 37465f85 attempt 3); the round-1 fixes need a
-  correction build after the audit authorizes.
-- Linux, macOS arm64: CI dispatched on `15633499` (x86_64 50777186134, aarch64 50777273610 on the
-  `-aarch64` dispatch branch, arm64 50777195777); the audited head is dispatched again after
-  authorization.
-- QA, publication, deployment, cleanup and disk compaction: pending.
+- Audit rounds 2–5 (Astra): fixed archive symlinks becoming copies (`51584d4d`), the
+  order-independent chained-link check (`0f2899f6`), the libmysofa pkg-config major.minor check
+  (`07eabdda`), stale noble-updates packages on Linux runners (`1390cc51`), the update dialog
+  version (`5431bb57`), the CI musl source fallback (`c9308dc5`) and mysofa in the Windows
+  corresponding-source set (`c178fd29`); AUTHORIZE at `c178fd29`, then at `c43dc902` after the
+  musl fallback moved to the Debian and Ubuntu archives (musl.libc.org and www.musl-libc.org are
+  one server, unreachable from the x86_64 runner twice). The apt-listing nit was declined.
+- Windows: run136 failed on the mysofa archive symlink and run137 on the mysofa .pc version (both
+  corrected on ticket 37465f85); run138 (`1390cc51`) succeeded but still declared 1.1.19 in the
+  update dialog, so the ticket was closed and renewed (42457ea7). Run139 from `c9308dc5`: exit 0,
+  OOM 0, 410 plugins, 417 PE files; installer attempt 2 exit 0.
+- Ruling: the Windows portable, symbols and corresponding-source packages are produced by
+  `c178fd29`, which differs from the compiled source `c9308dc5` only in
+  `tools/windows-player/package-release.py` and its test (package-windows-1.1.20.py asserts the
+  ancestry and that diff). Cost if wrong: none for users; the binaries are run139's.
+- Ruling: linux-x86_64 is packaged from `c43dc902` (tooling-only diff from `c9308dc5`, allow-listed
+  in stage-native-artifact.py); linux-aarch64 and macOS arm64 from `c9308dc5`.
+- CI: linux-aarch64 run 50794985716 (`c9308dc5`), linux-x86_64 run 50808784762 (`c43dc902`),
+  macos-arm64 run 50825518979 (`c9308dc5`; GitHub cancelled eight earlier dispatches that day
+  with "not acquired by Runner", so a bounded retry loop redispatched until one ran). All three
+  passed their package and both-engine native player checks.
+- Clock: the revert stays; about one media second per wall second in plain and seek modes
+  (`releases/1.1.20/verification/windows/clock-rate-1.1.20.json`).
+- Sandbox QA on the installed 1.1.20 build: installer lifecycle, VLC/MPV playback and MPV DV P5/P8.1
+  pass; "Add subtitle file" opens the system dialog; a paused subtitle sits above the bottom
+  controls under both engines (`releases/1.1.20/verification/windows/sandbox/qa-1.1.20.json`).
+  Observed: the MPV engine ignores VLC's `--start-time` (CLI only; not an M22 item).
+- Publication, deployment, cleanup and disk compaction: pending.
 
 **14 December weekly maintenance: M22 COMPLETE — normal 1.1.19 published, independently verified and deployed.**
 
