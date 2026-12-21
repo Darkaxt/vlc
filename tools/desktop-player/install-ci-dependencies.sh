@@ -39,5 +39,13 @@ SOURCES
         libprotobuf-c-dev protobuf-c-compiler libsqlite3-dev libutf8proc-dev libxxhash-dev liblcms2-dev \
         patchelf rpm squashfs-tools zstd xvfb openbox xcompmgr pulseaudio pulseaudio-utils \
         ffmpeg python3-xlib
+    # The runner image can lag the archive: a preinstalled package superseded in
+    # noble-updates/-security no longer has its exact source in the index, and the
+    # source collector needs that exact version. Bring those packages to the archive's.
+    mapfile -t stale < <(apt list --upgradable 2>/dev/null |
+        awk -F'[/ ]' '$2 ~ /(^|,)noble-(updates|security)(,|$)/ {print $1}')
+    if (( ${#stale[@]} )); then
+        sudo apt-get install -y --only-upgrade "${stale[@]}"
+    fi
     dpkg-query -W -f='${binary:Package}\t${Version}\n' > "$1/dpkg-packages.tsv"
 fi
