@@ -350,7 +350,7 @@
       ]
     }
   ],
-  "macos_contrib_commit": "9e9e0f04d831885e6e04a15aa61623bc4bf72094",
+  "macos_contrib_commit": "7f7eceeab02f7dbf5ac56de320b306f9b7260d07",
   "macos_contrib_triplet_kernel": "19",
   "native_contrib_aom_overlay": {
     "version": "3.15.3",
@@ -358,7 +358,7 @@
     "url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz"
   },
   "reviewed_prebuilt_recipe_delta": {},
-  "reviewed_prebuilt_recipe_delta_reason": "The pinned VideoLAN archive (9e9e0f04, the merged upstream revision itself) contains every merged recipe, including Qt 6.12.1, medialibrary 0.15.0 with utf8proc 2.12.0, librist 0.2.21, freetype 2.15.0-r2 and the sqlite feature trim, so no reviewed non-Windows recipe delta remains. AOM, libpng, zlib and libarchive are still built from exact source archives as explicit overlays with actual archive-member link maps. The fork's Qt and upnp patches are Windows-only and unused by Homebrew Qt. Preserve all other libraries in the pinned native archive.",
+  "reviewed_prebuilt_recipe_delta_reason": "The pinned VideoLAN archive (7f7eceea, the last contrib change of the merged upstream 6aecca38, whose contrib tree is identical) contains every merged recipe, including Qt 6.12.1, medialibrary 0.15.0 with utf8proc 2.12.0, librist 0.2.21, freetype 2.15.0-r2, the sqlite feature trim, FFmpeg with swresample and mysofa 1.3.4, so no reviewed non-Windows recipe delta remains. AOM, libpng, zlib and libarchive are still built from exact source archives as explicit overlays with actual archive-member link maps. The fork's Qt and upnp patches are Windows-only and unused by Homebrew Qt. Preserve all other libraries in the pinned native archive.",
   "stock_libplacebo": {
     "version": "7.387.0",
     "repository": "haasn/libplacebo",

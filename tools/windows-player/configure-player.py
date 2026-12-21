@@ -38,6 +38,9 @@ shared_codec_modules = {'GME': ('libgme', ['libgme']), 'FREETYPE': ('freetype2',
 # Further static archives pulled in through a module's pkg-config Requires.
 codec_dependencies = {'MATROSKA': [('libebml', re.search(r'^EBML_VERSION := ([0-9.]+)$',
     (args.source / 'contrib/src/ebml/rules.mak').read_text(), re.M).group(1), 'libebml.a')]}
+# SDK modules whose pkg-config Requires pull in an overlay archive: configure
+# variable -> (SDK module, overlay pkg-config name, overlay archives bound by path).
+overlay_dependencies = {'SPATIALAUDIO': ('spatialaudio', 'libmysofa', ['libmysofa.a'])}
 if extra:
     assert (extra / 'lib/pkgconfig/medialibrary.pc').is_file()
 assert (args.crt / 'dllcrt2.o').is_file()
@@ -125,6 +128,22 @@ if not args.verify_only:
                 config = [entry for entry in config if not entry.startswith(key + '=')]
                 value = subprocess.check_output(['pkg-config', '--static', option, *modules], env=env, text=True).strip()
                 config.append(key + '=' + value)
+        for variable, (module, receipt, archives) in overlay_dependencies.items():
+            version = subprocess.check_output(['pkg-config', '--modversion', receipt], env=env, text=True).strip()
+            assert version == built[receipt].get('pkg_config_version') or version == built[receipt]['version'], (receipt, version)
+            for suffix, option in (('_CFLAGS', '--cflags'), ('_LIBS', '--libs')):
+                key = variable + suffix
+                config = [entry for entry in config if not entry.startswith(key + '=')]
+                value = subprocess.check_output(['pkg-config', '--static', option, module], env=env, text=True).strip()
+                if suffix == '_LIBS':
+                    # Bind the overlay archive itself, independent of SDK -L ordering.
+                    parts = shlex.split(value)
+                    for archive in archives:
+                        flag = '-l' + archive.removeprefix('lib').removesuffix('.a')
+                        assert flag in parts, (module, parts)
+                        parts = [str(codecs / 'lib' / archive) if part == flag else part for part in parts]
+                    value = shlex.join(parts)
+                config.append(key + '=' + value)
     config = release_arguments(config)
     subprocess.run([str(args.source / 'configure'), *config], cwd=args.build, env=env, check=True)
 verify_release(args.build)
@@ -153,6 +172,10 @@ if codecs:
         assert '-I' + str(codecs / 'include') in cflags, (variable, cflags)
         libs = shlex.split(re.search(r'^' + variable + r'_LIBS = (.*)$', modules, re.M).group(1))
         for archive in [library, *(row[2] for row in codec_dependencies.get(variable, []))]:
+            assert str(codecs / 'lib' / archive) in libs, (variable, libs)
+    for variable, (_, _, archives) in overlay_dependencies.items():
+        libs = shlex.split(re.search(r'^' + variable + r'_LIBS = (.*)$', modules, re.M).group(1))
+        for archive in archives:
             assert str(codecs / 'lib' / archive) in libs, (variable, libs)
     # Multi-consumer overlays are bound to the codec pkg-config files above.
     for variable in shared_codec_modules:

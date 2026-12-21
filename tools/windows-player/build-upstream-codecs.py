@@ -20,10 +20,11 @@ MULTI_CONSUMERS = {
     'fribidi': {'libfribidi.a': ['freetype', 'libass', 'skins2']},
     'freetype2': {'libfreetype.a': ['aribcaption', 'freetype', 'libass', 'libbluray', 'qt', 'skins2']},
     'ffmpeg': {'libavcodec.a': ['avcodec', 'qt'], 'libavformat.a': ['avcodec', 'qt'],
-        'libavutil.a': ['avcodec', 'qt', 'swscale', 'postproc', 'soxr', 'stream_out_chromaprint', 'swrmixer'],
+        'libavutil.a': ['avcodec', 'qt', 'swscale', 'postproc', 'soxr', 'stream_out_chromaprint'],
         'libswscale.a': ['swscale'],
-        # 1.1.20: upstream enables swresample for the swresample channel mixer.
-        'libswresample.a': ['swrmixer']},
+        # 1.1.20: upstream enables swresample; with merged FFmpeg the channel
+        # mixer is built into the avcodec plugin (no separate swrmixer plugin).
+        'libswresample.a': ['avcodec']},
     'librist': {'librist.a': ['rist', 'access_output_rist']},
 }
 
