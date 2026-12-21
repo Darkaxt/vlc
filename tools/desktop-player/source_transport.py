@@ -68,12 +68,17 @@ def retrieve(url, destination, source=None):
         # GNU's redirector sends each request to a random volunteer mirror, some
         # of which serve certificates that do not verify or stale trees. The GNU
         # primary server and the kernel.org mirror carry the same exact path.
-        # musl.libc.org stops answering for hours at a time while the project's
-        # www.musl-libc.org name serves the same release tree. The caller's
+        # musl.libc.org (and its www.musl-libc.org alias, the same server) can be
+        # unreachable from hosted runners for hours. Debian and Ubuntu keep the
+        # unmodified release tarball as musl_<version>.orig.tar.gz. The caller's
         # original checksum still decides acceptance.
         failure = None
         if parsed.netloc == 'musl.libc.org':
-            candidates = (url, 'https://www.musl-libc.org' + parsed.path)
+            release = re.fullmatch(r'/releases/musl-([0-9.]+)\.tar\.gz', parsed.path)
+            orig = 'musl_%s.orig.tar.gz' % release.group(1) if release else None
+            candidates = (url,) + ((
+                'https://deb.debian.org/debian/pool/main/m/musl/' + orig,
+                'http://azure.archive.ubuntu.com/ubuntu/pool/universe/m/musl/' + orig) if orig else ())
         else:
             candidates = (url, 'https://ftp.gnu.org/gnu' + parsed.path,
                           'https://mirrors.kernel.org/gnu' + parsed.path)

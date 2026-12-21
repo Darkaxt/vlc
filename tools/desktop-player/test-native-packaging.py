@@ -285,23 +285,29 @@ class NativePackagingTest(unittest.TestCase):
             self.assertEqual(direct.call_args_list, [unittest.mock.call(u, target) for u in (url, primary, kernel)])
             sleep.assert_not_called()
 
-    def test_ci_musl_sources_fall_back_to_the_project_www_host(self):
+    def test_ci_musl_sources_fall_back_to_the_debian_and_ubuntu_archives(self):
         import source_transport as transport
         target = Path('/owned/exact.download')
         url = 'https://musl.libc.org/releases/musl-1.2.5.tar.gz'
-        www = 'https://www.musl-libc.org/releases/musl-1.2.5.tar.gz'
+        debian = 'https://deb.debian.org/debian/pool/main/m/musl/musl_1.2.5.orig.tar.gz'
+        ubuntu = 'http://azure.archive.ubuntu.com/ubuntu/pool/universe/m/musl/musl_1.2.5.orig.tar.gz'
         unreachable = transport.urllib.error.URLError('[Errno 101] Network is unreachable')
         with patch.dict(transport.os.environ, {'GITHUB_ACTIONS':'true'}, clear=True), \
                 patch.object(transport.time, 'sleep') as sleep, \
                 patch.object(transport.urllib.request, 'urlretrieve') as direct:
             direct.side_effect = [unreachable, None]
             transport.retrieve(url, target)
-            self.assertEqual(direct.call_args_list, [unittest.mock.call(url, target), unittest.mock.call(www, target)])
+            self.assertEqual(direct.call_args_list, [unittest.mock.call(url, target), unittest.mock.call(debian, target)])
             direct.reset_mock()
             direct.side_effect = unreachable
             with self.assertRaisesRegex(transport.urllib.error.URLError, 'unreachable'):
                 transport.retrieve(url, target)
-            self.assertEqual(direct.call_args_list, [unittest.mock.call(u, target) for u in (url, www)])
+            self.assertEqual(direct.call_args_list, [unittest.mock.call(u, target) for u in (url, debian, ubuntu)])
+            # Anything other than a release tarball has no archive copy.
+            direct.reset_mock()
+            with self.assertRaisesRegex(transport.urllib.error.URLError, 'unreachable'):
+                transport.retrieve('https://musl.libc.org/releases/musl-1.2.5.tar.gz.asc', target)
+            self.assertEqual(direct.call_count, 1)
             sleep.assert_not_called()
 
     def test_ci_ubuntu_pool_sources_use_the_runner_mirror_after_a_global_failure(self):
