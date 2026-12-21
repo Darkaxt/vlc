@@ -1,5 +1,50 @@
 # VLC redesign stages and reconciliation
 
+**21 December weekly maintenance: M23 ACTIVE — normal 1.1.20 integration.**
+
+Requirements: R62 and R111–R113, with every delivered interface, playback, profile and
+runtime-provenance contract preserved, plus the two next-cycle QA items recorded at M22 closure.
+Branch `claude/weekly-upstream-20261221` starts from master `35adaf1e` (M22 closure) and merges
+upstream master `6aecca383892c34a5560f196eec04104ecc5ae87` (167 commits since `9e9e0f04`) through
+normal merge history (`18c4cf91`). Windows MPV moves from Darkaxt/mpv `62d2a880` to master
+`83dfa3420b17167069ad8722b88f794c7c75e410` (plain branch, no AnimeJaNai; FFmpeg `9a861e96` and
+libplacebo `9fabf6d5` unchanged; `e87edc45`).
+
+Upstream changes bound per platform:
+- Theme: upstream replaced ColorContext with the attached `Theme` type (Qt ≥ 6.5
+  QQuickAttachedPropertyPropagator). The redesign QML uses the new API; on Qt < 6.5 (Linux Noble
+  Qt 6.4.2) `style/colorcontext` derives from QuickControls2Impl's QQuickAttachedObject, which has
+  the same interface. The fork keeps qico (engine icons) and the Qt 6.4 table workaround that
+  upstream removed with its Qt 6.8 minimum.
+- FFmpeg always enables swresample and upstream adds the swresample channel mixer. Windows merges
+  FFmpeg into avcodec, so the mixer is built into the avcodec plugin: the overlay enables
+  swresample (ffmpeg -r2) and the link verifier binds libswresample.a to avcodec. Noble's
+  swresample is older than the module's 6.1.100 minimum, so Linux does not build it.
+- mysofa 1.3.4: Windows source-built overlay, bound by path into spatialaudio (through the SDK
+  libspatialaudio) with a link map (`bb073161`, `34d7d838`).
+- macOS: the prebuilt contrib pin moves to the VideoLAN archive of `7f7eceea`, the last contrib
+  change of `6aecca38` (identical contrib tree).
+- Upstream's new first/last-picture fades and decoder restart change merged cleanly; the clock
+  revert stays and the clock rate is measured again.
+
+QA items from M22 (`6e79e26a`):
+- The "Add subtitle file", subtitle folder, queue subtitle, audio track and preset pickers no
+  longer force Qt's non-native file dialog; they use the system dialog (diagnostics mode still
+  forces non-native dialogs app-wide).
+- While the bottom controls overlay the video (a paused video keeps them up), subtitles are
+  raised by the covered height: mpv's runtime `sub-margin-y-offset` on Windows (as mpv's own OSC
+  does; it applies to unstyled text subtitles, ASS-styled tracks keep their own placement) and
+  the vout `sub-margin` on top of the configured margin under VLC playback.
+
+Ledger:
+- Ruling: mpv's subtitle offset is applied only to the pinned Windows libmpv, which has the
+  option; Linux/macOS use distribution libmpv whose versions may lack it and an unknown property
+  would raise an error dialog. Cost if wrong: on Linux/macOS under mpv a paused subtitle can
+  still sit behind the controls; VLC playback is covered on every platform.
+- Windows: source ready for validation; build not started.
+- Linux, macOS arm64: not dispatched.
+- QA, publication, deployment, cleanup and disk compaction: pending.
+
 **14 December weekly maintenance: M22 COMPLETE — normal 1.1.19 published, independently verified and deployed.**
 
 Normal [redesign-v1.1.19](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.19) is Latest
