@@ -354,6 +354,9 @@ public slots:
     Q_INVOKABLE void addSubtitleDelay( VLCDuration );
     void setSecondarySubtitleDelay( VLCDuration );
     Q_INVOKABLE void addSecondarySubtitleDelay( VLCDuration );
+    // Height of the player controls overlaying the bottom of the video, as a
+    // fraction of the video area and in device pixels (0 when none overlay it).
+    Q_INVOKABLE void setSubtitleClearance( double fraction, int pixels );
     int getAudioDelayMS() const;
     void setAudioDelayMS( int );
     int getSubtitleDelayMS() const;
@@ -546,6 +549,7 @@ signals:
 private:
     Q_DECLARE_PRIVATE(PlayerController)
     void initializeMpvPlayback();
+    void applySubtitleClearance();
     bool parseMpvPlaylist(input_item_t *, bool paused);
     void loadMpvItem(input_item_t *, bool paused);
     void completeEngineSwitch();

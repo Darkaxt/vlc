@@ -303,7 +303,7 @@ void PlayerMediaTools::browseAudioTracks(const QVariantList &media)
     for (const auto &v : media) { const QUrl url(v.toString()); if (url.isLocalFile() && !mediaKey(url).isEmpty()) local.append(url); }
     if (local.isEmpty()) { report(tr("Audio tracks can only be associated with local media files.")); return; }
     const auto files = QFileDialog::getOpenFileNames(nullptr, tr("Add audio tracks"), QFileInfo(local.first().toLocalFile()).absolutePath(),
-        tr("Audio (*.mka *.mp3 *.aac *.ac3 *.eac3 *.dts *.flac *.m4a *.ogg *.opus *.wav *.wma *.thd);;All files (*)"), nullptr, QFileDialog::DontUseNativeDialog);
+        tr("Audio (*.mka *.mp3 *.aac *.ac3 *.eac3 *.dts *.flac *.m4a *.ogg *.opus *.wav *.wma *.thd);;All files (*)"));
     if (files.isEmpty()) return;
     auto associations = m_state.value(QStringLiteral("audioAssociations")).toObject();
     int saved = 0, unmatched = 0;
@@ -450,7 +450,7 @@ void PlayerMediaTools::browseSubtitle(int row)
     const auto media = m_player->getUrl();
     const auto file = QFileDialog::getOpenFileName(nullptr, tr("Add subtitle file"),
         media.isLocalFile() ? QFileInfo(media.toLocalFile()).absolutePath() : QString(),
-        tr("Subtitles (*.srt *.vtt *.ass *.ssa *.sub *.idx);;All files (*)"), nullptr, QFileDialog::DontUseNativeDialog);
+        tr("Subtitles (*.srt *.vtt *.ass *.ssa *.sub *.idx);;All files (*)"));
     if (file.isEmpty()) return;
     if (row >= 0) chooseMatch(row, QUrl::fromLocalFile(file));
     else if (media == m_player->getUrl()) associateAndSave(QUrl::fromLocalFile(file));
@@ -460,13 +460,13 @@ void PlayerMediaTools::browseSubtitleFolder()
 {
     const auto folder = QFileDialog::getExistingDirectory(nullptr, tr("Add subtitles to folder"),
         m_player->getUrl().isLocalFile() ? QFileInfo(m_player->getUrl().toLocalFile()).absolutePath() : QString(),
-        QFileDialog::ShowDirsOnly | QFileDialog::DontUseNativeDialog);
+        QFileDialog::ShowDirsOnly);
     if (!folder.isEmpty()) matchFolder(QUrl::fromLocalFile(folder));
 }
 void PlayerMediaTools::browseQueueSubtitles()
 {
     const auto files = QFileDialog::getOpenFileNames(nullptr, tr("Add subtitles to current queue"), QString(),
-        tr("Subtitles (*.srt *.vtt *.ass *.ssa *.sub *.idx);;All files (*)"), nullptr, QFileDialog::DontUseNativeDialog);
+        tr("Subtitles (*.srt *.vtt *.ass *.ssa *.sub *.idx);;All files (*)"));
     if (files.isEmpty()) return;
     QVariantList urls; for (const auto &file : files) urls.append(QUrl::fromLocalFile(file));
     matchQueue(urls);
@@ -474,7 +474,7 @@ void PlayerMediaTools::browseQueueSubtitles()
 QUrl PlayerMediaTools::browsePresetFolder()
 {
     const auto folder = QFileDialog::getExistingDirectory(nullptr, tr("Show folder for this preset"), QString(),
-        QFileDialog::ShowDirsOnly | QFileDialog::DontUseNativeDialog);
+        QFileDialog::ShowDirsOnly);
     return folder.isEmpty() ? QUrl() : QUrl::fromLocalFile(folder);
 }
 void PlayerMediaTools::loadTimeline()

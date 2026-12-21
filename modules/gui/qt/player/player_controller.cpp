@@ -53,6 +53,7 @@
 
 #include <cassert>
 #include <algorithm>
+#include <cmath>
 
 #define POSITION_MIN_UPDATE_INTERVAL VLC_TICK_FROM_MS(15)
 
@@ -1297,6 +1298,8 @@ PlayerController::PlayerController( qt_intf_t *_p_intf )
     connect(this, &PlayerController::playbackEngineChanged, this, &PlayerController::stillImagePreviewChanged);
     connect(this, &PlayerController::stillImagePreviewChanged, this, [this] { emit seekableChanged(isSeekable()); });
     if (_p_intf->mpvPlayback) initializeMpvPlayback();
+    // New VLC video outputs start from the configured margin.
+    connect(this, &PlayerController::voutListChanged, this, &PlayerController::applySubtitleClearance);
     connect(this, &PlayerController::playingStateChanged, this, [this](PlayingState state) {
         Q_D(PlayerController);
         if (state == PLAYING_STATE_STOPPED && (d->m_engineRestorePending || d->m_engineSeekPending)) cancelEngineRestart();
@@ -1594,6 +1597,38 @@ void PlayerController::setSecondarySubtitleDelay(VLCDuration delay)
     if (d->m_secondarySpuEsId.get() != NULL)
         vlc_player_SetEsIdDelay(d->m_player, d->m_secondarySpuEsId.get(),
                                 delay.toVLCTick(), VLC_PLAYER_WHENCE_ABSOLUTE);
+}
+
+/*Q_INVOKABLE*/void PlayerController::setSubtitleClearance(double fraction, int pixels)
+{
+    Q_D(PlayerController);
+    fraction = std::clamp(std::isfinite(fraction) ? fraction : 0., 0., 0.5);
+    pixels = std::max(pixels, 0);
+    if (fraction == d->m_subtitleClearance && pixels == d->m_subtitleClearancePixels)
+        return;
+    d->m_subtitleClearance = fraction;
+    d->m_subtitleClearancePixels = pixels;
+    applySubtitleClearance();
+}
+
+void PlayerController::applySubtitleClearance()
+{
+    Q_D(PlayerController);
+    if (d->m_mpv) {
+#ifdef _WIN32
+        // mpv's own OSC uses this runtime offset (scaled pixels of a 720-line
+        // window) so text subtitles stay above its bar; the user's margin is
+        // kept. Only the pinned Windows libmpv is known to have the option.
+        if (d->m_mpv->isAvailable())
+            d->m_mpv->set(QStringLiteral("sub-margin-y-offset"),
+                          qint64(std::lround(d->m_subtitleClearance * 720.)));
+#endif
+        return;
+    }
+    // VLC's subtitle margin is in output pixels on top of the configured one.
+    const int margin = int(var_InheritInteger(d->p_intf, "sub-margin")) + d->m_subtitleClearancePixels;
+    for (const SharedVOutThread &vout : getVouts())
+        var_SetInteger(vout.get(), "sub-margin", margin);
 }
 
 /*Q_INVOKABLE*/void PlayerController::addSecondarySubtitleDelay(VLCDuration delay)

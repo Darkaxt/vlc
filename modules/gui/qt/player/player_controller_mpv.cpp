@@ -65,6 +65,7 @@ void PlayerController::initializeMpvPlayback()
     assert(!d->m_mpv);
     d->m_mpv = d->m_mpvCandidate ? std::move(d->m_mpvCandidate) : std::make_unique<MpvPlayback>(d->p_intf, this);
     d->m_mpvVolumeReady = false;
+    applySubtitleClearance();
     const auto select = [d](const QString &property, const QString &id, bool selected) {
         if (property == QStringLiteral("sid") && d->m_subtitleTracks.getMultiSelect()) {
             const QString primary = d->m_mpv->value(QStringLiteral("sid")).toString();

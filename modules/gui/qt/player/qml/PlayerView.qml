@@ -83,7 +83,10 @@ FocusScope {
         value: !libraryBrowser.activeFocus && !PlayerCustomization.editing && !PlayerCustomization.profilesVisible && !PlayerCustomization.onboardingVisible
         restoreMode: Binding.RestoreNone
     }
-    Component.onDestruction: MainCtx.preferHotkeys = false
+    Component.onDestruction: {
+        MainCtx.preferHotkeys = false
+        Player.setSubtitleClearance(0, 0)
+    }
 
     Keys.priority: Keys.AfterItem
     Keys.onPressed: (event) => {
@@ -1304,6 +1307,19 @@ FocusScope {
             margins: VLCStyle.margin_large
         }
     }
+
+    // Keep subtitles clear of the bottom controls while they overlay the
+    // video (for example the persistent controls of a paused video).
+    readonly property real _subtitleClearance: {
+        const video = playerSpecializationLoader
+        if (!MainCtx.hasEmbededVideo || !Player.hasVideoOutput || rootPlayer._controlsUnderVideo
+                || !controlBar.visible || controlBar.opacity <= 0 || video.height <= 0)
+            return 0
+        const covered = video.y + video.height - controlBar.y
+        return covered > 0 ? Math.min(covered / video.height, 0.5) : 0
+    }
+    on_SubtitleClearanceChanged: Player.setSubtitleClearance(_subtitleClearance,
+        Math.round(_subtitleClearance * playerSpecializationLoader.height * Screen.devicePixelRatio))
 
     RedesignControlBar {
         id: controlBar
