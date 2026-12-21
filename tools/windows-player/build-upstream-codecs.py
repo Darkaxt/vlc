@@ -405,6 +405,9 @@ def main():
             assert re.search(r'^#define _LIBICONV_VERSION 0x%04X\b' % (major << 8 | minor),
                              (prefix / 'include/iconv.h').read_text(), re.M | re.I)
             pc_version = None
+        elif component == 'mysofa':
+            # libmysofa's CMake writes PROJECT_VERSION (major.minor) into its pkg-config file.
+            pc_version = '.'.join(version.split('.')[:2])
         if component == 'nfs':
             # libnfs release tags differ from the library version its pkg-config reports.
             pc_version = re.search(r'AC_INIT\(\[libnfs\],\s*\[([0-9.]+)\]',
