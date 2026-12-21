@@ -72,7 +72,7 @@ FocusScope {
         context: Qt.WindowShortcut
         enabled: continueBtn.visible && !closeBtn.visualFocus
         autoRepeat: false
-        onActivated: continueBtn.click()
+        onActivated: continueBtn.clicked()
     }
 
     Shortcut {

@@ -85,7 +85,7 @@ FocusScope {
     }
     Component.onDestruction: {
         MainCtx.preferHotkeys = false
-        Player.setSubtitleClearance(0, 0)
+        Player.setSubtitleClearance(0)
     }
 
     Keys.priority: Keys.AfterItem
@@ -1312,14 +1312,14 @@ FocusScope {
     // video (for example the persistent controls of a paused video).
     readonly property real _subtitleClearance: {
         const video = playerSpecializationLoader
-        if (!MainCtx.hasEmbededVideo || !Player.hasVideoOutput || rootPlayer._controlsUnderVideo
+        // The floating player owns the video then; its controls sit below the picture.
+        if (!MainCtx.hasEmbededVideo || MainCtx.floatingPlayer || !Player.hasVideoOutput || rootPlayer._controlsUnderVideo
                 || !controlBar.visible || controlBar.opacity <= 0 || video.height <= 0)
             return 0
         const covered = video.y + video.height - controlBar.y
         return covered > 0 ? Math.min(covered / video.height, 0.5) : 0
     }
-    on_SubtitleClearanceChanged: Player.setSubtitleClearance(_subtitleClearance,
-        Math.round(_subtitleClearance * playerSpecializationLoader.height * Screen.devicePixelRatio))
+    on_SubtitleClearanceChanged: Player.setSubtitleClearance(_subtitleClearance)
 
     RedesignControlBar {
         id: controlBar

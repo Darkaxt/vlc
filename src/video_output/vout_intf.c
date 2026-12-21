@@ -80,6 +80,8 @@ static int SubMarginCallback( vlc_object_t *, char const *,
                               vlc_value_t, vlc_value_t, void * );
 static int SecondarySubMarginCallback( vlc_object_t *, char const *,
                                        vlc_value_t, vlc_value_t, void * );
+static int SubControlsClearanceCallback( vlc_object_t *, char const *,
+                                         vlc_value_t, vlc_value_t, void * );
 static int ViewpointCallback( vlc_object_t *, char const *,
                               vlc_value_t, vlc_value_t, void * );
 static int Stereo3DCallback( vlc_object_t *, char const *,
@@ -345,6 +347,12 @@ void vout_CreateVars( vout_thread_t *p_vout )
                 VLC_VAR_INTEGER | VLC_VAR_DOINHERIT | VLC_VAR_ISCOMMAND );
     var_AddCallback( p_vout, "secondary-sub-margin", SecondarySubMarginCallback, NULL );
 
+    /* Interface controls covering the bottom of the video (thousandths of
+     * its height): a transient lift, separate from the user's sub-margin and
+     * without an OSD announcement. */
+    var_Create( p_vout, "sub-controls-clearance", VLC_VAR_INTEGER );
+    var_AddCallback( p_vout, "sub-controls-clearance", SubControlsClearanceCallback, NULL );
+
     /* Mouse coordinates */
     var_Create( p_vout, "mouse-button-down", VLC_VAR_INTEGER );
     var_Create( p_vout, "mouse-moved", VLC_VAR_COORDS );
@@ -413,6 +421,7 @@ void vout_IntfDeinit(vlc_object_t *obj)
     var_DelCallback(obj, "viewpoint", ViewpointCallback, NULL);
     var_DelCallback(obj, "sub-margin", SubMarginCallback, NULL);
     var_DelCallback(obj, "secondary-sub-margin", SecondarySubMarginCallback, NULL);
+    var_DelCallback(obj, "sub-controls-clearance", SubControlsClearanceCallback, NULL);
     var_DelCallback(obj, "sub-filter", SubFilterCallback, NULL);
     var_DelCallback(obj, "sub-source", SubSourceCallback, NULL);
     var_DelCallback(obj, "video-filter", VideoFilterCallback, NULL);
@@ -814,6 +823,16 @@ static int SubMarginCallback( vlc_object_t *p_this, char const *psz_cmd,
     VLC_UNUSED(psz_cmd); VLC_UNUSED(oldval); VLC_UNUSED(p_data);
 
     vout_ChangeSpuChannelMargin(p_vout, VLC_VOUT_ORDER_PRIMARY, newval.i_int);
+    return VLC_SUCCESS;
+}
+
+static int SubControlsClearanceCallback( vlc_object_t *p_this, char const *psz_cmd,
+                              vlc_value_t oldval, vlc_value_t newval, void *p_data)
+{
+    vout_thread_t *p_vout = (vout_thread_t *)p_this;
+    VLC_UNUSED(psz_cmd); VLC_UNUSED(oldval); VLC_UNUSED(p_data);
+
+    vout_ChangeSpuControlsClearance(p_vout, newval.i_int);
     return VLC_SUCCESS;
 }
 

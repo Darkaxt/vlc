@@ -33,15 +33,26 @@ QA items from M22 (`6e79e26a`):
   forces non-native dialogs app-wide).
 - While the bottom controls overlay the video (a paused video keeps them up), subtitles are
   raised by the covered height: mpv's runtime `sub-margin-y-offset` on Windows (as mpv's own OSC
-  does; it applies to unstyled text subtitles, ASS-styled tracks keep their own placement) and
-  the vout `sub-margin` on top of the configured margin under VLC playback.
+  does; it applies to unstyled text subtitles, ASS-styled tracks keep their own placement) and,
+  under VLC playback, a transient SPU lift in thousandths of the output height
+  (`sub-controls-clearance`, no OSD, never saved), so the user's `sub-margin` stays untouched. The
+  floating player is excluded (its controls sit below the picture).
 
 Ledger:
 - Ruling: mpv's subtitle offset is applied only to the pinned Windows libmpv, which has the
   option; Linux/macOS use distribution libmpv whose versions may lack it and an unknown property
   would raise an error dialog. Cost if wrong: on Linux/macOS under mpv a paused subtitle can
   still sit behind the controls; VLC playback is covered on every platform.
-- Windows: source ready for validation; build not started.
+- Ruling: the audit's size-ratchet findings on upstream-imported files (AUTHORS, NEWS,
+  modules/codec/cc.c, the macOS VLCMainVideoView xib/controller, src/input/input.c MainLoop,
+  src/video_output/video_output.c) are overruled: the content is upstream's verbatim and the fork
+  keeps those files identical to upstream so later merges stay clean. PLAN.md growth is this
+  record; its split is tracked by the maintenance finding. Cost if wrong: none for users.
+- Audit round 1 (Astra, BLOCK at `15633499`): fixed the Qt < 6.8 accessibility guard, the
+  private-build `focusOutEvent` definition, ResumeDialog `click()` on Qt 6.4, and reworked the
+  subtitle lift (transient SPU field, best-effort mpv write, floating player excluded).
+- Windows: run136 building from `15633499` (ticket 37465f85 attempt 3); the round-1 fixes need a
+  correction build after the audit authorizes.
 - Linux, macOS arm64: not dispatched.
 - QA, publication, deployment, cleanup and disk compaction: pending.
 

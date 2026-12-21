@@ -26,7 +26,8 @@ public:
     QString error() const;
     void load(const QUrl &, bool paused);
     void command(const QStringList &);
-    void set(const QString &, const QVariant &);
+    // required=false: a rejected property is ignored instead of reported.
+    void set(const QString &, const QVariant &, bool required = true);
     QVariant value(const QString &) const;
     void requestAudioSessionState();
     void prepareToClose(std::function<void()> completion);

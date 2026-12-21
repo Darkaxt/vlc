@@ -128,6 +128,9 @@ struct spu_private_t {
      */
     int secondary_margin;
     int secondary_alignment;       /**< Force alignment for secondary subs */
+    /* Transient lift of subtitles above interface controls covering the bottom
+     * of the video, in thousandths of the output height (never saved). */
+    int controls_clearance;
     subtitles_positions_vector subs_pos;
 
     video_palette_t palette;              /**< force palette of subpicture */
@@ -1028,6 +1031,12 @@ static struct subpicture_region_rendered *SpuRenderRegion(spu_t *spu,
     int y_margin = 0;
     if (!crop_requested && subpic->b_subtitle)
         y_margin = apply_scale ? spu_invscale_h(sys->margin, scale_size) : sys->margin;
+    if (!crop_requested && subpic->b_subtitle && sys->controls_clearance > 0)
+    {
+        const unsigned area_height = apply_scale ? output_height
+                                   : (unsigned)spu_invscale_h(output_height, scale_size);
+        y_margin += (int)((uint64_t)area_height * (unsigned)sys->controls_clearance / 1000);
+    }
 
     /* Place the picture
      * We compute the position in the rendered size */
@@ -2511,6 +2520,15 @@ void spu_ChangeChannelOrderMargin(spu_t *spu, enum vlc_vout_order order,
         default:
             vlc_assert_unreachable();
     }
+    vlc_mutex_unlock(&sys->lock);
+}
+
+void spu_ChangeControlsClearance(spu_t *spu, int permille)
+{
+    spu_private_t *sys = container_of(spu, spu_private_t, spu);
+
+    vlc_mutex_lock(&sys->lock);
+    sys->controls_clearance = permille < 0 ? 0 : permille > 500 ? 500 : permille;
     vlc_mutex_unlock(&sys->lock);
 }
 

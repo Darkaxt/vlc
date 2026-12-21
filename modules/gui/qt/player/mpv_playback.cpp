@@ -20,6 +20,7 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QWaitCondition>
+#include <QSet>
 #include <QSize>
 #include <QUrl>
 #include <atomic>
@@ -400,6 +401,7 @@ struct MpvPlayback::Private {
     std::unique_ptr<Events> events;
     QVariantMap properties;
     QHash<quint64, QString> requests;
+    QSet<quint64> optionalRequests;
     QHash<quint64, qint64> fileQueries;
     QHash<QString, QStringList> languagePreferences;
     QString error;
@@ -561,6 +563,7 @@ struct MpvPlayback::Private {
         else if (event.type == MPV_EVENT_PLAYBACK_RESTART && !replacing) emit q->playbackRestarted();
         else if (event.type == MPV_EVENT_COMMAND_REPLY || event.type == MPV_EVENT_SET_PROPERTY_REPLY) {
             const auto action = requests.take(event.request);
+            if (optionalRequests.remove(event.request)) return;
             if (event.error < 0 && action == QStringLiteral("loadfile")) {
                 loadStarting = false; replacing = false;
                 if (!pending.isEmpty()) q->load(pending, pendingPaused);
@@ -781,9 +784,9 @@ void MpvPlayback::command(const QStringList &command)
     if (code < 0) emit failed(QString::fromUtf8(d->api->error_string(code)));
     else d->requests[request] = command.value(0);
 }
-void MpvPlayback::set(const QString &name, const QVariant &value)
+void MpvPlayback::set(const QString &name, const QVariant &value, bool required)
 {
-    if (!isAvailable()) { emit failed(d->error); return; }
+    if (!isAvailable()) { if (required) emit failed(d->error); return; }
     mpv_node node{};
     QByteArray string;
     if (value.metaType().id() == QMetaType::Bool) { node.format = MPV_FORMAT_FLAG; node.u.flag = value.toBool(); }
@@ -794,8 +797,11 @@ void MpvPlayback::set(const QString &name, const QVariant &value)
     else { node.format = MPV_FORMAT_DOUBLE; node.u.double_ = value.toDouble(); }
     const auto request = d->nextRequest++;
     const int code = d->api->set_property_async(d->player, request, name.toUtf8().constData(), MPV_FORMAT_NODE, &node);
-    if (code < 0) emit failed(QString::fromUtf8(d->api->error_string(code)));
-    else d->requests[request] = name;
+    if (code < 0) { if (required) emit failed(QString::fromUtf8(d->api->error_string(code))); }
+    else {
+        d->requests[request] = name;
+        if (!required) d->optionalRequests.insert(request);
+    }
 }
 void MpvPlayback::load(const QUrl &url, bool paused)
 {

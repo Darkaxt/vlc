@@ -1599,15 +1599,13 @@ void PlayerController::setSecondarySubtitleDelay(VLCDuration delay)
                                 delay.toVLCTick(), VLC_PLAYER_WHENCE_ABSOLUTE);
 }
 
-/*Q_INVOKABLE*/void PlayerController::setSubtitleClearance(double fraction, int pixels)
+/*Q_INVOKABLE*/void PlayerController::setSubtitleClearance(double fraction)
 {
     Q_D(PlayerController);
     fraction = std::clamp(std::isfinite(fraction) ? fraction : 0., 0., 0.5);
-    pixels = std::max(pixels, 0);
-    if (fraction == d->m_subtitleClearance && pixels == d->m_subtitleClearancePixels)
+    if (fraction == d->m_subtitleClearance)
         return;
     d->m_subtitleClearance = fraction;
-    d->m_subtitleClearancePixels = pixels;
     applySubtitleClearance();
 }
 
@@ -1619,16 +1617,18 @@ void PlayerController::applySubtitleClearance()
         // mpv's own OSC uses this runtime offset (scaled pixels of a 720-line
         // window) so text subtitles stay above its bar; the user's margin is
         // kept. Only the pinned Windows libmpv is known to have the option.
+        // Best effort: a rejected write must not raise a playback error.
         if (d->m_mpv->isAvailable())
             d->m_mpv->set(QStringLiteral("sub-margin-y-offset"),
-                          qint64(std::lround(d->m_subtitleClearance * 720.)));
+                          qint64(std::lround(d->m_subtitleClearance * 720.)), false);
 #endif
         return;
     }
-    // VLC's subtitle margin is in output pixels on top of the configured one.
-    const int margin = int(var_InheritInteger(d->p_intf, "sub-margin")) + d->m_subtitleClearancePixels;
+    // A transient SPU lift in thousandths of the output height; the user's
+    // sub-margin (saved, announced on the OSD) stays untouched.
+    const int permille = int(std::lround(d->m_subtitleClearance * 1000.));
     for (const SharedVOutThread &vout : getVouts())
-        var_SetInteger(vout.get(), "sub-margin", margin);
+        var_SetInteger(vout.get(), "sub-controls-clearance", permille);
 }
 
 /*Q_INVOKABLE*/void PlayerController::addSecondarySubtitleDelay(VLCDuration delay)

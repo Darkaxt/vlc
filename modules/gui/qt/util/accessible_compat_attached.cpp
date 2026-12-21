@@ -18,7 +18,8 @@
 
 #include "accessible_compat_attached.hpp"
 
-#if !defined(QT_NO_ACCESSIBILITY) && defined(QT_QUICK_PRIVATE)
+// QQuickAccessibleAttached::setId()/id() exist from Qt 6.8; the fork still builds on Qt 6.4.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0) && !defined(QT_NO_ACCESSIBILITY) && defined(QT_QUICK_PRIVATE)
 #include <private/qquickaccessibleattached_p.h>
 #define ACCESSIBLE_COMPAT_OK
 #endif

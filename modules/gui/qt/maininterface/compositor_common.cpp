@@ -169,6 +169,9 @@ void CompositorOffscreenWindow::setPseudoVisible(bool)
 {
 }
 
+#endif
+
+// Declared for every build (compositor_common.hpp), so defined outside the private branch.
 void CompositorOffscreenWindow::focusOutEvent(QFocusEvent *ev)
 {
     // QTBUG-125309
@@ -183,8 +186,6 @@ void CompositorOffscreenWindow::focusOutEvent(QFocusEvent *ev)
     QQuickWindow::focusOutEvent(ev);
 #endif
 }
-
-#endif
 
 
 

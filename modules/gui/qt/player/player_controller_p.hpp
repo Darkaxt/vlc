@@ -125,7 +125,6 @@ public:
     bool m_mpvLoaded = false;
     bool m_mpvVolumeReady = false;
     double m_subtitleClearance = 0.;
-    int m_subtitleClearancePixels = 0;
     bool m_mpvHistoryReady = false;
     double m_mpvResumePosition = 0.;
     bool m_favorite = false;

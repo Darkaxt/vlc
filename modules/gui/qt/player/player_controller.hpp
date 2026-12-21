@@ -355,8 +355,9 @@ public slots:
     void setSecondarySubtitleDelay( VLCDuration );
     Q_INVOKABLE void addSecondarySubtitleDelay( VLCDuration );
     // Height of the player controls overlaying the bottom of the video, as a
-    // fraction of the video area and in device pixels (0 when none overlay it).
-    Q_INVOKABLE void setSubtitleClearance( double fraction, int pixels );
+    // fraction of the video area (0 when none overlay it). Transient: never
+    // changes the user's subtitle position.
+    Q_INVOKABLE void setSubtitleClearance( double fraction );
     int getAudioDelayMS() const;
     void setAudioDelayMS( int );
     int getSubtitleDelayMS() const;
