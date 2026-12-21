@@ -172,14 +172,11 @@ Item {
         height: contentItem?.height ?? 0
         z: 10
 
-        ColorContext {
-            id: errorMsgTheme
-            palette: VLCStyle.palette
-            colorSet: ColorContext.Window
-        }
+        Theme.palette: VLCStyle.palette
+        Theme.colorSet: Theme.Window
 
         component: Rectangle {
-            color: errorMsgTheme.bg.negative
+            color: errorPopup.Theme.bg.negative
 
             height: messageText.implicitHeight + VLCStyle.margin_normal
             radius: VLCStyle.fontHeight_normal / 2
@@ -198,7 +195,7 @@ Item {
 
                 Widgets.IconLabel {
                     text: VLCIcons.info
-                    color: errorMsgTheme.fg.primary
+                    color: errorPopup.Theme.fg.primary
                     Layout.leftMargin: VLCStyle.margin_xxsmall
                 }
 
@@ -215,7 +212,7 @@ Item {
                     wrapMode: Text.WrapAnywhere
                     font.pixelSize: VLCStyle.fontSize_normal
                     font.bold: true
-                    color: errorMsgTheme.fg.primary
+                    color: errorPopup.Theme.fg.primary
                 }
 
                 Widgets.TextToolButton {
@@ -223,7 +220,7 @@ Item {
 
                     text: qsTr("Show Details")
 
-                    colorContext.colorSet: ColorContext.ButtonAccent
+                    Theme.colorSet: Theme.ButtonAccent
 
                     onClicked: {
                         hideErrorPopupTimer.stop()
@@ -240,8 +237,8 @@ Item {
                     description: qsTr("Dismiss")
                     Layout.rightMargin: VLCStyle.margin_xxsmall
 
-                    color: closeBtn.colorContext.fg.primary
-                    backgroundColor: closeBtn.colorContext.bg.negative
+                    color: Theme.fg.primary
+                    backgroundColor: Theme.bg.negative
 
                     onClicked: {
                         hideErrorPopupTimer.stop()
@@ -291,7 +288,7 @@ Item {
 
             Text {
                 text: qsTr("User")
-                color: loginDialog.colorContext.fg.primary
+                color: loginDialog.Theme.fg.primary
                 font.pixelSize: VLCStyle.fontSize_normal
             }
 
@@ -310,7 +307,7 @@ Item {
 
             Text {
                 text: qsTr("Password")
-                color: loginDialog.colorContext.fg.primary
+                color: loginDialog.Theme.fg.primary
                 font.pixelSize: VLCStyle.fontSize_normal
             }
 
@@ -329,7 +326,7 @@ Item {
 
             Text {
                 text: qsTr("Save password")
-                color: loginDialog.colorContext.fg.primary
+                color: loginDialog.Theme.fg.primary
                 font.pixelSize: VLCStyle.fontSize_normal
             }
             Widgets.CheckBoxExt {
@@ -347,7 +344,7 @@ Item {
             implicitHeight: VLCStyle.icon_normal
 
             Rectangle {
-                color: loginDialog.colorContext.bg.primary
+                color: loginDialog.Theme.bg.primary
                 anchors.fill: parent
 
                 RowLayout {
@@ -423,7 +420,7 @@ Item {
             Text {
                 focus: false
                 font.pixelSize: VLCStyle.fontSize_normal
-                color: progressDialog.colorContext.fg.primary
+                color: progressDialog.Theme.fg.primary
                 text: progressDialog.text
                 wrapMode: Text.WordWrap
             }
@@ -445,7 +442,7 @@ Item {
             implicitHeight: VLCStyle.icon_normal
 
             Rectangle {
-                color: progressDialog.colorContext.bg.primary
+                color: progressDialog.Theme.bg.primary
                 anchors.fill: parent
                 anchors.leftMargin: VLCStyle.margin_xxsmall
                 anchors.rightMargin: VLCStyle.margin_xxsmall
@@ -484,7 +481,7 @@ Item {
             id: content
             focus: false
             font.pixelSize: VLCStyle.fontSize_normal
-            color: questionDialog.colorContext.fg.primary
+            color: questionDialog.Theme.fg.primary
             wrapMode: Text.WordWrap
         }
 
@@ -494,7 +491,7 @@ Item {
             implicitHeight: VLCStyle.icon_normal
 
             Rectangle {
-                color: questionDialog.colorContext.bg.primary
+                color: questionDialog.Theme.bg.primary
                 anchors.fill: parent
                 anchors.leftMargin: VLCStyle.margin_xxsmall
                 anchors.rightMargin: VLCStyle.margin_xxsmall

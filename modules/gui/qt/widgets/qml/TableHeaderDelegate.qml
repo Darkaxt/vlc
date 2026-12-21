@@ -29,11 +29,9 @@ Item {
 
     //we can't use `alias` to reference onything else than a child's property
     readonly property var colModel: cellModel.colModel
-    readonly property ColorContext colorContext: cellModel.colorContext
 
     component CellModel: QtObject {
         required property var colModel
-        required property ColorContext colorContext
     }
 
 }

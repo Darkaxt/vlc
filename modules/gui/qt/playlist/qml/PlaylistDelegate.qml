@@ -128,25 +128,22 @@ T.Control {
 
     // Childs
 
-    readonly property ColorContext colorContext: ColorContext {
-        id: theme
-        colorSet: ColorContext.Item
+    Theme.colorSet: Theme.Item
 
-        focused: delegate.activeFocus
-        hovered: delegate.hovered
-        enabled: delegate.enabled
-    }
+    Theme.focused: delegate.activeFocus
+    Theme.hovered: delegate.hovered
+    Theme.enabled: delegate.enabled
 
     background: Widgets.AnimatedBackground {
         height: delegate.height - (delegate.redesigned ? delegate.bottomPadding : 0)
         radius: delegate.redesigned ? PlayerStyle.px(6) : 0
         color: delegate.redesigned ? (delegate.isCurrent ? Qt.alpha(PlayerStyle.accent, 0.24)
                                     : delegate.selected || delegate.hovered ? PlayerStyle.hover : "transparent")
-                                   : selected ? theme.bg.highlight : theme.bg.primary
+                                   : selected ? delegate.Theme.bg.highlight : delegate.Theme.bg.primary
 
-        enabled: theme.initialized
+        enabled: delegate.Theme.initialized
 
-        border.color: delegate.visualFocus ? theme.visualFocus : Qt.alpha(theme.visualFocus, 0.0)
+        border.color: delegate.visualFocus ? delegate.Theme.visualFocus : Qt.alpha(delegate.Theme.visualFocus, 0.0)
 
         Widgets.CurrentIndicator {
             visible: !delegate.redesigned
@@ -160,13 +157,13 @@ T.Control {
 
             color: {
                 if (delegate.isCurrent)
-                    return theme.accent
+                    return delegate.Theme.accent
 
-                // based on design, ColorContext can't handle this case
+                // based on design, Theme can't handle this case
                 if (!delegate.hovered)
-                    return theme.indicator.alpha(0)
+                    return delegate.Theme.indicator.alpha(0)
 
-                return theme.indicator
+                return delegate.Theme.indicator
             }
         }
     }
@@ -217,7 +214,7 @@ T.Control {
                     asynchronous: true
                     opacity: (status === Image.Ready ? 1.0 : 0.0)
                     radius: VLCStyle.listAlbumCover_radius
-                    backgroundColor: theme.bg.primary
+                    backgroundColor: delegate.Theme.bg.primary
 
                     sourceSize: Qt.size(width * eDPR, height * eDPR)
 
@@ -279,7 +276,7 @@ T.Control {
 
                     anchors.centerIn: parent
                     visible: (delegate.isCurrent && text !== "")
-                    color: theme.accent
+                    color: delegate.Theme.accent
                     text: {
                         if (Player.playingState === Player.PLAYING_STATE_PLAYING)
                             return VLCIcons.volume_high
@@ -309,7 +306,7 @@ T.Control {
                 font.family: delegate.redesigned ? PlayerStyle.fontFamily : Qt.application.font.family
                 font.pixelSize: delegate.redesigned ? PlayerStyle.px(14) : VLCStyle.fontSize_normal
                 text: delegate.title || qsTr("Unknown Title")
-                color: delegate.redesigned ? PlayerStyle.trackForeground : theme.fg.primary
+                color: delegate.redesigned ? PlayerStyle.trackForeground : delegate.Theme.fg.primary
             }
 
             Widgets.ListSubtitleLabel {
@@ -319,7 +316,7 @@ T.Control {
                 Layout.fillWidth: true
 
                 text: delegate.artist || (delegate.title.length === 0 ? delegate.url : "")
-                color: theme.fg.primary
+                color: delegate.Theme.fg.primary
             }
         }
 
@@ -334,7 +331,7 @@ T.Control {
             font.pixelSize: delegate.redesigned ? PlayerStyle.px(14) : VLCStyle.fontSize_normal
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            color: delegate.redesigned ? PlayerStyle.sectionForeground : theme.fg.primary
+            color: delegate.redesigned ? PlayerStyle.sectionForeground : delegate.Theme.fg.primary
             opacity: delegate.redesigned ? 1 : 0.5
         }
     }

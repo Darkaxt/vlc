@@ -1,7 +1,7 @@
 /*****************************************************************************
- * VLCLibraryWindowChaptersSidebarViewController.h: MacOS X interface module
+ * VLCPlaybackButtonCell.m
  *****************************************************************************
- * Copyright (C) 2024 VLC authors and VideoLAN
+ * Copyright (C) 2026 VLC authors and VideoLAN
  *
  * Authors: Claudio Cambra <developer@claudiocambra.com>
  *
@@ -22,23 +22,21 @@
 
 #import <Cocoa/Cocoa.h>
 
-#import "library/VLCLibraryWindowAbstractSidebarViewController.h"
+#import "VLCUIUnits.h"
 
-NS_ASSUME_NONNULL_BEGIN
-
-@class VLCLibraryWindow;
-
-@interface VLCLibraryWindowChaptersSidebarViewController :
-    VLCLibraryWindowAbstractSidebarViewController<NSTableViewDelegate>
-
-@property (readwrite, weak) IBOutlet NSTableView *tableView;
-@property (readonly) NSArrayController *chaptersArrayController;
-@property (readwrite, nonatomic) NSTextField *counterLabel;
-
-- (instancetype)initWithLibraryWindow:(VLCLibraryWindow *)libraryWindow;
-
-- (IBAction)tableViewAction:(id)sender;
-
+@interface VLCPlaybackButtonCell : NSButtonCell
 @end
 
-NS_ASSUME_NONNULL_END
+@implementation VLCPlaybackButtonCell
+
+- (void)drawBezelWithFrame:(NSRect)frame inView:(NSView *)controlView
+{
+    if (self.bezelStyle == NSBezelStyleRoundRect) {
+        // Inset the bezel while keeping the full control frame available for clicks.
+        const CGFloat inset = VLCUIUnits.extraSmallSpacing;
+        frame = NSInsetRect(frame, inset, inset);
+    }
+    [super drawBezelWithFrame:frame inView:controlView];
+}
+
+@end

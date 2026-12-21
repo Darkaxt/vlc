@@ -34,7 +34,6 @@ Item {
     readonly property int selected: cellModel.selected
     readonly property bool containsMouse: cellModel.containsMouse
     readonly property bool currentlyFocused: cellModel.currentlyFocused
-    readonly property ColorContext colorContext: cellModel.colorContext
     readonly property Item delegate: cellModel.delegateItem
 
 
@@ -47,7 +46,6 @@ Item {
         required property bool currentlyFocused
 
 
-        required property ColorContext colorContext
 
         required property Item delegateItem
 

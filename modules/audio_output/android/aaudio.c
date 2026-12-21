@@ -549,6 +549,18 @@ VLCMaskToAaudio(vlc_channel_mask vlc_mask)
         mask |= AAUDIO_CHANNEL_SIDE_RIGHT;
     if (vlc_mask & AOUT_CHAN_LFE)
         mask |= AAUDIO_CHANNEL_LOW_FREQUENCY;
+    if (vlc_mask & AOUT_CHAN_FRONT_LEFT_CENTER)
+        mask |= AAUDIO_CHANNEL_FRONT_LEFT_OF_CENTER;
+    if (vlc_mask & AOUT_CHAN_FRONT_RIGHT_CENTER)
+        mask |= AAUDIO_CHANNEL_FRONT_RIGHT_OF_CENTER;
+    if (vlc_mask & AOUT_CHAN_TOP_CENTER)
+        mask |= AAUDIO_CHANNEL_TOP_CENTER;
+    if (vlc_mask & AOUT_CHAN_TOP_FRONT_LEFT)
+        mask |= AAUDIO_CHANNEL_TOP_FRONT_LEFT;
+    if (vlc_mask & AOUT_CHAN_TOP_FRONT_CENTER)
+        mask |= AAUDIO_CHANNEL_TOP_FRONT_CENTER;
+    if (vlc_mask & AOUT_CHAN_TOP_FRONT_RIGHT)
+        mask |= AAUDIO_CHANNEL_TOP_FRONT_RIGHT;
     return mask;
 }
 
@@ -568,11 +580,8 @@ OpenAAudioStream(aout_stream_t *stream)
 
     vt.AAudioStreamBuilder_setFormat(builder, sys->cfg.format);
 
-    uint32_t chans_out[AOUT_CHAN_MAX + 1] = {0};
-    AndroidDevice_GetChanOrder(sys->fmt.i_physical_channels, chans_out,
-                               AOUT_CHAN_MAX );
     sys->chans_to_reorder =
-        aout_CheckChannelReorder(NULL, chans_out,
+        aout_CheckChannelReorder(NULL, android_channel_order,
                                  sys->fmt.i_physical_channels,
                                  sys->chan_table );
 

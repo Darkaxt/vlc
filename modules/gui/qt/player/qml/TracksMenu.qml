@@ -21,7 +21,6 @@ import QtQuick.Templates as T
 import QtQuick.Layouts
 import QtQml.Models
 
-
 import VLC.Style
 import VLC.Widgets as Widgets
 import VLC.Util
@@ -50,10 +49,7 @@ T.Popup {
 
     // Children
 
-    readonly property ColorContext colorContext: ColorContext {
-        id: popupTheme
-        colorSet: ColorContext.Window
-    }
+    Theme.colorSet: Theme.Window
 
     readonly property Item retainedBackdrop: background
     background: LibraryGlass { backgroundSource: root.parent; active: root.opened }

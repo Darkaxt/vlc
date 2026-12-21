@@ -149,7 +149,7 @@ static block_t *Extract( filter_t *p_filter, block_t *p_in_buf )
     p_out_buf->i_length     = p_in_buf->i_length;
 
     static const int pi_selections[] = {
-        0, 1, 2, 3, 4, 5, 6, 7, 8,
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
     };
     static_assert(ARRAY_SIZE(pi_selections) == AOUT_CHAN_MAX,
                   "channel max size mismatch!");
@@ -275,6 +275,14 @@ static int Create( vlc_object_t *p_this )
                 assert( (int) i - 2 >= 0 );
                 assert( pi_vlc_chan_order_wg4[i - 2] & AOUT_CHANS_MIDDLE );
                 channel_map[i_dst_idx] = src_chans[i - 2];
+            }
+            else if( ( i_chan & AOUT_CHANS_FRONT_CENTER ) && !( i_chan & AOUT_CHANS_MIDDLE )
+             && !( i_out_physical_channels & AOUT_CHANS_REAR ) )
+            {
+                /* Use Rear chans as Front Center chans if Rear chans are not used */
+                assert( i + 2 < AOUT_CHAN_MAX );
+                assert( pi_vlc_chan_order_wg4[i + 2] & AOUT_CHANS_REAR );
+                channel_map[i_dst_idx] = src_chans[i + 2];
             }
             else
                 channel_map[i_dst_idx] = -1;

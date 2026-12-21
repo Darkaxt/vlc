@@ -120,13 +120,9 @@ FocusScope {
     }
 
     //we draw both the view and the window here
-    ColorContext {
-        id: windowTheme
+    Theme.palette: VLCStyle.palette
 
-        palette: VLCStyle.palette
-
-        colorSet: ColorContext.Window
-    }
+    Theme.colorSet: Theme.Window
 
     property bool _keyboardNavigation: false
     property bool libraryVisible: false
@@ -219,7 +215,6 @@ FocusScope {
         }
     }
 
-
     Connections {
         target: MainCtx.playqueuePanel
 
@@ -231,7 +226,6 @@ FocusScope {
             playlistVisibility.updatePlaylistVisible()
         }
     }
-
 
     Loader {
         id: playerSpecializationLoader
@@ -484,14 +478,11 @@ FocusScope {
                     source: textureProviderIndirection
 
                     postprocess: true
-                    tint: bgtheme.palette.isDark ? "black" : "white"
+                    tint: Theme.palette?.isDark ? "black" : "white"
                     tintStrength: 0.5
-                    backgroundColor: bgtheme.bg.primary
+                    backgroundColor: Theme.bg.primary
 
-                    readonly property ColorContext colorContext: ColorContext {
-                        id: bgtheme
-                        colorSet: ColorContext.View
-                    }
+                    Theme.colorSet: Theme.View
 
                     // The window naturally clips the content, but having this saves some
                     // video memory, depending on the excess content in the last layer:
@@ -548,10 +539,7 @@ FocusScope {
                 MouseArea {
                     id: centerContent
 
-                    readonly property ColorContext colorContext: ColorContext {
-                        id: centerTheme
-                        colorSet: ColorContext.View
-                    }
+                    Theme.colorSet: Theme.View
 
                     anchors.fill: parent
                     anchors.topMargin: VLCStyle.margin_xsmall + audioFocusScope.topPadding
@@ -772,7 +760,7 @@ FocusScope {
                             text: Player.album
                             font.pixelSize: VLCStyle.fontSize_xxlarge
                             horizontalAlignment: Text.AlignHCenter
-                            color: centerTheme.fg.primary
+                            color: centerContent.Theme.fg.primary
                             Accessible.description: qsTr("album")
 
                             property bool componentCompleted: false
@@ -797,7 +785,7 @@ FocusScope {
                             text: Player.artist
                             font.weight: Font.Light
                             horizontalAlignment: Text.AlignHCenter
-                            color: centerTheme.fg.primary
+                            color: centerContent.Theme.fg.primary
                             Accessible.description: qsTr("artist")
 
                             property bool componentCompleted: false
@@ -846,7 +834,7 @@ FocusScope {
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             wrapMode: Text.WordWrap
-                            color: centerTheme.fg.primary
+                            color: centerContent.Theme.fg.primary
 
                             // TODO: Do not use `Binding` when minimum Qt is 6.12:
                             Binding {
@@ -992,7 +980,7 @@ FocusScope {
 
                         text: qsTr("Volume %1%").arg(Math.round(Player.volume * 100))
 
-                        color: centerTheme.fg.primary
+                        color: centerContent.Theme.fg.primary
 
                         font.weight: Font.Normal
 

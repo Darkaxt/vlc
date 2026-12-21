@@ -59,7 +59,7 @@ extern NSString * const VLCPlayQueueItemsRemoved;
 /**
  * The datasource instance used to actually display the playlist.
  */
-@property (readwrite, assign) VLCPlayQueueDataSource *playQueueDataSource;
+@property (weak, nullable) VLCPlayQueueDataSource *playQueueDataSource;
 
 /**
  * The player instance associated with the playlist
@@ -103,6 +103,9 @@ extern NSString * const VLCPlayQueueItemsRemoved;
  * @note Subscribe to the VLCPlaybackOrderChanged notification to be notified about changes
  */
 @property (readwrite, nonatomic) enum vlc_playlist_playback_order playbackOrder;
+
+- (void)toggleShuffle;
+- (void)cycleRepeatMode;
 
 @property (readwrite, nonatomic) BOOL libraryPlayQueueMode;
 

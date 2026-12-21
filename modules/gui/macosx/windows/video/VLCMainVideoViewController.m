@@ -32,7 +32,6 @@
 #import "library/VLCInputItem.h"
 #import "library/VLCLibraryDataTypes.h"
 #import "library/VLCLibraryWindow.h"
-#import "library/VLCLibraryWindowSidebarRootViewController.h"
 #import "library/VLCLibraryWindowSplitViewController.h"
 
 #import "main/VLCMain.h"
@@ -55,6 +54,27 @@
 #import "windows/video/VLCVideoWindowCommon.h"
 
 NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerLayoutKey";
+
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+static CGFloat VLCPlaybackTransportHorizontalPadding(void)
+{
+    return VLCUIUnits.mediumPlaybackControlButtonSize - VLCUIUnits.smallPlaybackControlButtonSize;
+}
+
+API_AVAILABLE(macos(26.0))
+static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *content)
+{
+    glass.translatesAutoresizingMaskIntoConstraints = NO;
+    glass.style = NSGlassEffectViewStyleRegular;
+    glass.cornerRadius = CGFLOAT_MAX;
+    glass.contentView = content;
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 270000
+    if (@available(macOS 27.0, *)) {
+        glass.effectIsInteractive = YES;
+    }
+#endif
+}
+#endif
 
 @interface PIPVoutViewController : NSViewController
 @property (nonatomic) NSRect previousBounds;
@@ -102,11 +122,14 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
 }
 @end
 
-@interface VLCMainVideoViewController() <PIPViewControllerDelegate>
+@interface VLCMainVideoViewController() <PIPViewControllerDelegate, NSStackViewDelegate>
 {
     NSTimer *_hideControlsTimer;
     NSLayoutConstraint *_returnButtonBottomConstraint;
     NSLayoutConstraint *_playQueueButtonBottomConstraint;
+    NSLayoutConstraint *_playbackTitleLeftConstraint;
+    NSArray<NSLayoutConstraint *> *_playbackTitleButtonConstraints;
+    NSLayoutConstraint *_transportGlassWidthConstraint;
     PIPViewController *_pipViewController;
     PIPVoutViewController *_voutViewController;
 
@@ -114,6 +137,18 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
 }
 
 @property NSWindow *retainedWindow;
+@property (readwrite, weak) IBOutlet NSStackView *transportButtonStack;
+@property (readwrite, weak) IBOutlet NSLayoutConstraint *transportHeightConstraint;
+@property (readwrite, weak) IBOutlet NSLayoutConstraint *transportPreferredWidthConstraint;
+@property (readwrite, weak) IBOutlet NSLayoutConstraint *transportWidthWithEdgeControlsConstraint;
+@property (readwrite, weak) IBOutlet NSLayoutConstraint *playButtonWidthConstraint;
+@property (readwrite, weak) IBOutlet NSStackView *leadingPlaybackControls;
+@property (readwrite, weak) IBOutlet NSView *leadingPlaybackSpacer;
+@property (readwrite, weak) IBOutlet NSStackView *trailingPlaybackControls;
+@property (readwrite, weak) IBOutlet NSView *trailingPlaybackSpacer;
+@property (readwrite, weak) IBOutlet NSStackView *seekControlsStack;
+@property (readwrite, weak) IBOutlet NSView *titlesAndChaptersHost;
+@property (readwrite, weak) IBOutlet NSView *playbackRateHost;
 @property (readonly) BOOL classic;
 @property (readwrite) BOOL voutTaken;
 
@@ -170,13 +205,6 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
     _audioDecorativeView = [VLCMainVideoViewAudioMediaDecorativeView fromNibWithOwner:self];
     _audioDecorativeView.translatesAutoresizingMaskIntoConstraints = NO;
 
-    if (!self.classic) {
-        // Only set up button constraints for standard layout
-        _bottomButtonStackViewConstraint =
-            [self.bottomBarView.topAnchor constraintEqualToAnchor:self.centralControlsStackView.bottomAnchor];
-        [self updateLyricsInsets];
-    }
-
     VLCPlayerController * const controller =
         VLCMain.sharedInstance.playQueueController.playerController;
     [self updateDecorativeViewVisibilityOnControllerChange:controller];
@@ -187,6 +215,17 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
     self.loadingIndicator.hidden = YES;
     self.fakeTitleBar.material = NSVisualEffectMaterialTitlebar;
     self.fakeTitleBar.cornerRadius = 0;
+    if (!self.classic) {
+        [self setupPlaybackTitle];
+        [self setupSeekControlsPadding];
+        [self setupTransportButtonStack];
+        if (@available(macOS 26.0, *)) {
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+            [self setupPlaybackControlsGlass];
+#endif
+        }
+        [self setupStandalonePlaybackButtons];
+    }
 
     BOOL floatOnTopActive = NO;
     VLCVideoWindowCommon * const window = (VLCVideoWindowCommon *)self.view.window;
@@ -200,7 +239,6 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
     _autohideControls = YES;
 
     [self setDisplayLibraryControls:NO];
-    [self updatePlayQueueToggleState];
     [self updateLibraryControls];
 
     _returnButtonBottomConstraint = [NSLayoutConstraint constraintWithItem:_returnButton
@@ -248,6 +286,281 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
             [self.bottomBarView addSubview:controlsBackgroundView positioned:NSWindowBelow relativeTo:self.bottomBarView.subviews.firstObject];
             [controlsBackgroundView applyConstraintsToFillSuperview];
         }
+    }
+}
+
+- (void)setupSeekControlsPadding
+{
+    const CGFloat horizontalPadding = VLCUIUnits.mediumSpacing + VLCUIUnits.smallSpacing;
+    const CGFloat verticalPadding = VLCUIUnits.smallSpacing;
+    self.seekControlsStack.edgeInsets = NSEdgeInsetsMake(
+        verticalPadding,
+        horizontalPadding,
+        verticalPadding,
+        horizontalPadding
+    );
+}
+
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+- (void)setupPlaybackControlsGlass API_AVAILABLE(macos(26.0))
+{
+    NSButton * const playButton = self.controlsBar.playButton;
+    NSArray<NSButton *> * const buttons = @[
+        self.controlsBar.backwardButton,
+        self.controlsBar.jumpBackwardButton,
+        playButton,
+        self.controlsBar.jumpForwardButton,
+        self.controlsBar.forwardButton,
+        self.controlsBar.muteVolumeButton,
+        self.controlsBar.audioButton,
+        self.controlsBar.lyricsButton,
+        self.controlsBar.subtitlesButton,
+        self.controlsBar.pipButton,
+        self.controlsBar.fullscreenButton,
+        self.controlsBar.overflowButton
+    ];
+    const CGFloat controlSize = VLCUIUnits.smallPlaybackControlButtonSize;
+    for (NSButton * const button in buttons) {
+        button.bezelStyle = NSBezelStyleRoundRect;
+        button.borderShape = NSControlBorderShapeCircle;
+        button.bordered = YES;
+        button.showsBorderOnlyWhileMouseInside = YES;
+        button.imageScaling = NSImageScaleProportionallyDown;
+        if (button != playButton) {
+            [NSLayoutConstraint activateConstraints:@[
+                [button.widthAnchor constraintEqualToConstant:controlSize],
+                [button.heightAnchor constraintEqualToConstant:controlSize]
+            ]];
+        }
+    }
+
+    NSStackView * const playbackButtons = self.transportButtonStack;
+    const CGFloat playButtonSize = VLCUIUnits.mediumPlaybackControlButtonSize;
+    self.playButtonWidthConstraint.constant = playButtonSize;
+    self.transportHeightConstraint.constant = playButtonSize;
+    self.transportPreferredWidthConstraint.constant = playButtonSize
+        + (playbackButtons.views.count - 1) * (controlSize + playbackButtons.spacing)
+        + VLCPlaybackTransportHorizontalPadding();
+    const CGFloat minimumSideWidth = controlSize + 2 * VLCUIUnits.smallSpacing;
+    self.transportWidthWithEdgeControlsConstraint.constant = -2 * minimumSideWidth;
+
+    [playButton.widthAnchor constraintGreaterThanOrEqualToConstant:controlSize].active = YES;
+
+    [self setupGlassForControlsStack:self.leadingPlaybackControls
+                              spacer:self.leadingPlaybackSpacer
+                       onLeadingEdge:YES];
+    [self setupGlassForControlsStack:self.trailingPlaybackControls
+                              spacer:self.trailingPlaybackSpacer
+                       onLeadingEdge:NO];
+    [self setupTransportControlsGlass];
+    [self setupGlassForControlView:self.seekControlsStack];
+
+    NSButton * const titlesAndChaptersButton = self.controlsBar.titlesAndChaptersButton;
+    titlesAndChaptersButton.bezelStyle = NSBezelStyleGlass;
+    titlesAndChaptersButton.borderShape = NSControlBorderShapeCircle;
+    titlesAndChaptersButton.bordered = YES;
+    titlesAndChaptersButton.showsBorderOnlyWhileMouseInside = NO;
+
+    NSButton * const rateButton = self.controlsBar.playbackRateButton;
+    rateButton.bezelStyle = NSBezelStyleGlass;
+    rateButton.borderShape = NSControlBorderShapeCapsule;
+    rateButton.bordered = YES;
+    rateButton.showsBorderOnlyWhileMouseInside = NO;
+}
+
+- (void)setupGlassForControlsStack:(NSStackView *)stack
+                            spacer:(NSView *)spacer
+                     onLeadingEdge:(BOOL)leading API_AVAILABLE(macos(26.0))
+{
+    NSView * const host = stack.superview;
+    [stack removeFromSuperview];
+
+    NSView * const content = [[NSView alloc] init];
+    content.translatesAutoresizingMaskIntoConstraints = NO;
+    NSGlassEffectView * const glass = [[NSGlassEffectView alloc] init];
+    VLCConfigurePlaybackGlassView(glass, content);
+    [content addSubview:stack];
+    [host addSubview:glass];
+
+    NSLayoutXAxisAnchor * const hostEdge = leading ? host.leadingAnchor : host.trailingAnchor;
+    NSLayoutXAxisAnchor * const glassEdge = leading ? glass.leadingAnchor : glass.trailingAnchor;
+    NSLayoutXAxisAnchor * const stackEdge = leading ? stack.leadingAnchor : stack.trailingAnchor;
+    NSLayoutXAxisAnchor * const contentEdge = leading ? content.leadingAnchor : content.trailingAnchor;
+    NSLayoutXAxisAnchor * const innerGlassEdge = leading ? glass.trailingAnchor : glass.leadingAnchor;
+    NSLayoutXAxisAnchor * const visibleControlsEdge = leading ? spacer.leadingAnchor : spacer.trailingAnchor;
+    const CGFloat inset = VLCUIUnits.smallSpacing;
+    for (NSView * const view in stack.arrangedSubviews) {
+        [stack setCustomSpacing:inset afterView:view];
+    }
+
+    // The spacing beside the spacer provides the inner inset. Reserve the outer inset when laying out the stack.
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.widthAnchor constraintEqualToAnchor:host.widthAnchor constant:-inset],
+        [stackEdge constraintEqualToAnchor:contentEdge constant:leading ? inset : -inset],
+        [stack.centerYAnchor constraintEqualToAnchor:content.centerYAnchor],
+        [glassEdge constraintEqualToAnchor:hostEdge],
+        [innerGlassEdge constraintEqualToAnchor:visibleControlsEdge],
+        [glass.topAnchor constraintEqualToAnchor:host.topAnchor],
+        [glass.bottomAnchor constraintEqualToAnchor:host.bottomAnchor],
+        [glass.heightAnchor constraintEqualToConstant:VLCUIUnits.smallPlaybackControlButtonSize + 2 * inset]
+    ]];
+}
+
+- (void)setupTransportControlsGlass API_AVAILABLE(macos(26.0))
+{
+    NSStackView * const stack = self.transportButtonStack;
+    NSView * const host = stack.superview;
+    [stack removeFromSuperview];
+
+    NSView * const content = [[NSView alloc] init];
+    content.translatesAutoresizingMaskIntoConstraints = NO;
+    NSGlassEffectView * const glass = [[NSGlassEffectView alloc] init];
+    VLCConfigurePlaybackGlassView(glass, content);
+    [content addSubview:stack];
+    [host addSubview:glass];
+
+    _transportGlassWidthConstraint = [glass.widthAnchor constraintEqualToConstant:0];
+    _transportGlassWidthConstraint.priority = NSLayoutPriorityDefaultHigh;
+    [self updateTransportGlassWidthExcludingViews:@[]];
+    const CGFloat horizontalPadding = VLCPlaybackTransportHorizontalPadding();
+    NSLayoutConstraint * const paddedWidth = [stack.widthAnchor constraintEqualToAnchor:host.widthAnchor constant:-horizontalPadding];
+    paddedWidth.priority = NSLayoutPriorityRequired - 1;
+
+    // Size the stack from the host so it can restore detached buttons as the window grows.
+    [NSLayoutConstraint activateConstraints:@[
+        paddedWidth,
+        [stack.widthAnchor constraintLessThanOrEqualToAnchor:host.widthAnchor],
+        [self.controlsBar.playButton.widthAnchor constraintLessThanOrEqualToAnchor:stack.widthAnchor],
+        [stack.centerXAnchor constraintEqualToAnchor:content.centerXAnchor],
+        [stack.centerYAnchor constraintEqualToAnchor:content.centerYAnchor],
+        [glass.centerXAnchor constraintEqualToAnchor:host.centerXAnchor],
+        [glass.topAnchor constraintEqualToAnchor:host.topAnchor],
+        [glass.bottomAnchor constraintEqualToAnchor:host.bottomAnchor],
+        [glass.widthAnchor constraintLessThanOrEqualToAnchor:host.widthAnchor],
+        _transportGlassWidthConstraint
+    ]];
+    stack.delegate = self;
+}
+
+- (void)updateTransportGlassWidthExcludingViews:(NSArray<NSView *> *)views
+{
+    NSStackView * const stack = self.transportButtonStack;
+    NSMutableSet<NSView *> * const detached = [NSMutableSet setWithArray:stack.detachedViews];
+    [detached addObjectsFromArray:views];
+    const NSUInteger visibleCount = MAX((NSInteger)stack.views.count - (NSInteger)detached.count, 1);
+    const CGFloat horizontalPadding = visibleCount > 1 ? VLCPlaybackTransportHorizontalPadding() : 0;
+    _transportGlassWidthConstraint.constant = VLCUIUnits.mediumPlaybackControlButtonSize
+        + (visibleCount - 1) * (VLCUIUnits.smallPlaybackControlButtonSize + stack.spacing)
+        + horizontalPadding;
+}
+
+- (void)stackView:(NSStackView *)stackView willDetachViews:(NSArray<NSView *> *)views
+{
+    [self updateTransportGlassWidthExcludingViews:views];
+}
+
+- (void)stackView:(NSStackView *)stackView didReattachViews:(NSArray<NSView *> *)views
+{
+    [self updateTransportGlassWidthExcludingViews:@[]];
+}
+
+- (void)setupGlassForControlView:(NSView *)controlView API_AVAILABLE(macos(26.0))
+{
+    NSView * const host = controlView.superview;
+    [controlView removeFromSuperview];
+
+    NSGlassEffectView * const glass = [[NSGlassEffectView alloc] init];
+    VLCConfigurePlaybackGlassView(glass, controlView);
+    [host addSubview:glass];
+    [glass applyConstraintsToFillSuperview];
+}
+#endif
+
+- (void)setupStandalonePlaybackButtons
+{
+    NSView * const leading = self.leadingPlaybackSpacer;
+    NSView * const trailing = self.trailingPlaybackSpacer;
+    const CGFloat spacing = VLCUIUnits.smallSpacing;
+    [NSLayoutConstraint activateConstraints:@[
+        [self.titlesAndChaptersHost.leadingAnchor constraintEqualToAnchor:leading.leadingAnchor constant:spacing],
+        [self.playbackRateHost.trailingAnchor constraintEqualToAnchor:trailing.trailingAnchor constant:-spacing]
+    ]];
+
+    for (NSView * const spacer in @[leading, trailing]) {
+        spacer.postsFrameChangedNotifications = YES;
+        [NSNotificationCenter.defaultCenter addObserver:self
+                                               selector:@selector(updateStandalonePlaybackButtonVisibility:)
+                                                   name:NSViewFrameDidChangeNotification
+                                                 object:spacer];
+    }
+    [self updateStandalonePlaybackButtonVisibility:nil];
+}
+
+- (void)updateStandalonePlaybackButtonVisibility:(NSNotification *)notification
+{
+    const CGFloat spacing = VLCUIUnits.smallSpacing;
+    self.titlesAndChaptersHost.hidden =
+        NSWidth(self.leadingPlaybackSpacer.frame) < NSWidth(self.titlesAndChaptersHost.frame) + spacing;
+    self.playbackRateHost.hidden =
+        NSWidth(self.trailingPlaybackSpacer.frame) < NSWidth(self.playbackRateHost.frame) + spacing;
+}
+
+- (void)setupTransportButtonStack
+{
+    if (@available(macOS 11.0, *)) {
+        NSImageSymbolConfiguration * const jumpIconSize =
+            [NSImageSymbolConfiguration configurationWithPointSize:VLCUIUnits.mediumIconSize
+                                                            weight:NSFontWeightRegular];
+        self.controlsBar.jumpBackwardButton.symbolConfiguration = jumpIconSize;
+        self.controlsBar.jumpForwardButton.symbolConfiguration = jumpIconSize;
+    }
+
+    NSStackView * const stack = self.transportButtonStack;
+    NSArray<NSView *> * const buttons = stack.arrangedSubviews;
+    // Keep the buttons together when the stack detaches a pair at smaller widths.
+    stack.distribution = NSStackViewDistributionGravityAreas;
+
+    for (NSView * const button in buttons) {
+        const NSStackViewVisibilityPriority priority = [stack visibilityPriorityForView:button];
+        [stack removeView:button];
+        [stack addView:button inGravity:NSStackViewGravityCenter];
+        [stack setVisibilityPriority:priority forView:button];
+    }
+}
+
+- (void)setupPlaybackTitle
+{
+    NSTextField * const title = [NSTextField labelWithString:@""];
+    title.translatesAutoresizingMaskIntoConstraints = NO;
+    title.font = [NSFont titleBarFontOfSize:0];
+    title.alignment = NSTextAlignmentCenter;
+    title.maximumNumberOfLines = 1;
+    title.lineBreakMode = NSLineBreakByTruncatingTail;
+    [title setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow
+                                    forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+    NSView * const titleBarContent = self.fakeTitleBar.contentView;
+    [titleBarContent addSubview:title];
+    self.controlsBar.playingItemDisplayField = title;
+
+    _playbackTitleLeftConstraint = [title.leftAnchor constraintGreaterThanOrEqualToAnchor:titleBarContent.leftAnchor];
+    _playbackTitleLeftConstraint.priority = NSLayoutPriorityDefaultHigh;
+
+    [NSLayoutConstraint activateConstraints:@[
+        [title.centerXAnchor constraintEqualToAnchor:self.fakeTitleBar.centerXAnchor],
+        [title.centerYAnchor constraintEqualToAnchor:self.fakeTitleBar.centerYAnchor],
+        [title.widthAnchor constraintGreaterThanOrEqualToConstant:0],
+        _playbackTitleLeftConstraint
+    ]];
+
+    _playbackTitleButtonConstraints = @[
+        [title.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.returnButton.trailingAnchor
+                                                         constant:VLCUIUnits.mediumSpacing],
+        [title.trailingAnchor constraintLessThanOrEqualToAnchor:self.playQueueButton.leadingAnchor
+                                                       constant:-VLCUIUnits.mediumSpacing]
+    ];
+    for (NSLayoutConstraint * const constraint in _playbackTitleButtonConstraints) {
+        constraint.priority = NSLayoutPriorityDefaultHigh;
     }
 }
 
@@ -309,23 +622,9 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
 
     if (decorativeViewVisible) {
         [self setAutohideControls:NO];
-        self.centerButtonStackInViewConstraint.active = NO;
-        self.bottomButtonStackViewConstraint.active = YES;
-        self.prevButtonSizeConstraint.constant = VLCUIUnits.smallPlaybackControlButtonSize;
-        self.playButtonSizeConstraint.constant = VLCUIUnits.smallPlaybackControlButtonSize;
-        self.nextButtonSizeConstraint.constant = VLCUIUnits.smallPlaybackControlButtonSize;
-        self.jumpBackwardButtonSizeConstraint.constant = VLCUIUnits.smallPlaybackControlButtonSize;
-        self.jumpForwardButtonSizeConstraint.constant = VLCUIUnits.smallPlaybackControlButtonSize;
         [self applyAudioDecorativeViewForegroundCoverArtViewConstraints];
     } else {
         [self setAutohideControls:!self.classic];
-        self.bottomButtonStackViewConstraint.active = NO;
-        self.centerButtonStackInViewConstraint.active = YES;
-        self.prevButtonSizeConstraint.constant = VLCUIUnits.mediumPlaybackControlButtonSize;
-        self.playButtonSizeConstraint.constant = VLCUIUnits.largePlaybackControlButtonSize;
-        self.nextButtonSizeConstraint.constant = VLCUIUnits.mediumPlaybackControlButtonSize;
-        self.jumpBackwardButtonSizeConstraint.constant = VLCUIUnits.mediumPlaybackControlButtonSize;
-        self.jumpForwardButtonSizeConstraint.constant = VLCUIUnits.mediumPlaybackControlButtonSize;
     }
 }
 
@@ -341,7 +640,7 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
 
     NSView * const foregroundCoverArtView = self.audioDecorativeView.foregroundCoverArtView;
     [NSLayoutConstraint activateConstraints:@[
-        [self.centralControlsStackView.topAnchor constraintGreaterThanOrEqualToAnchor:foregroundCoverArtView.bottomAnchor constant:VLCUIUnits.largeSpacing],
+        [self.bottomBarView.topAnchor constraintGreaterThanOrEqualToAnchor:foregroundCoverArtView.bottomAnchor constant:VLCUIUnits.largeSpacing],
         [self.fakeTitleBar.bottomAnchor constraintLessThanOrEqualToAnchor:foregroundCoverArtView.topAnchor constant:-VLCUIUnits.largeSpacing]
     ]];
 }
@@ -411,12 +710,12 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
 
 - (BOOL)mouseOnControls
 {
-    NSPoint mousePos = [self.view.window mouseLocationOutsideOfEventStream];
+    const NSPoint mousePos = [self.view.window mouseLocationOutsideOfEventStream];
+    const NSPoint bottomBarPoint = [self.bottomBarView convertPoint:mousePos fromView:nil];
 
-    return [_centralControlsStackView mouse:mousePos inRect:_centralControlsStackView.frame] ||
-        [_controlsBar.bottomBarView mouse:mousePos inRect: _controlsBar.bottomBarView.frame] ||
-        [_returnButton mouse:mousePos inRect: _returnButton.frame] ||
-        [_playQueueButton mouse:mousePos inRect: _playQueueButton.frame];
+    return [self.bottomBarView mouse:bottomBarPoint inRect:self.bottomBarView.bounds]
+        || [_returnButton mouse:mousePos inRect:_returnButton.frame]
+        || [_playQueueButton mouse:mousePos inRect:_playQueueButton.frame];
 }
 
 - (void)stopAutohideTimer
@@ -443,7 +742,7 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
 
 - (void)shouldHideControls:(id)sender
 {
-    if (self.controlsBar.playbackSettingsPopoverShown) {
+    if (self.controlsBar.playbackSettingsShown) {
         [self stopAutohideTimer];
         [self startAutohideTimer];
         return;
@@ -504,7 +803,6 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
     }
 
     [self stopAutohideTimer];
-    [self updatePlayQueueToggleState];
     [self updateLibraryControls];
 
     if (self.classic) {
@@ -535,14 +833,8 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
 
     _returnButton.hidden = !displayLibraryControls;
     _playQueueButton.hidden = !displayLibraryControls;
-}
-
-- (void)updatePlayQueueToggleState
-{
-    VLCLibraryWindow * const libraryWindow = (VLCLibraryWindow*)self.view.window;
-    if (libraryWindow != nil && _displayLibraryControls) {
-        const BOOL sidebarCollapsed = libraryWindow.splitViewController.multifunctionSidebarItem.isCollapsed;
-        self.playQueueButton.state = sidebarCollapsed ? NSControlStateValueOff : NSControlStateValueOn;
+    for (NSLayoutConstraint * const constraint in _playbackTitleButtonConstraints) {
+        constraint.active = displayLibraryControls;
     }
 }
 
@@ -588,6 +880,10 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
 
     _fakeTitleBarHeightConstraint.constant = windowFullscreen ? 0 : windowTitlebarHeight;
 
+    const NSRect windowButtonBox = [self windowButtonsRect];
+    _playbackTitleLeftConstraint.constant = NSMaxX(windowButtonBox) + VLCUIUnits.mediumSpacing;
+    self.controlsBar.playingItemDisplayField.hidden = !placeInFakeToolbar || windowTitlebarHeight <= 0;
+
     if (!self.displayLibraryControls) {
         return;
     }
@@ -631,7 +927,6 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
     }
 
     const CGFloat realButtonSpace = (windowTitlebarHeight - _playQueueButton.cell.cellSize.height) / 2;
-    const NSRect windowButtonBox = [self windowButtonsRect];
 
     _returnButtonLeadingConstraint.constant = placeInFakeToolbar ? windowButtonBox.size.width + VLCUIUnits.mediumSpacing + realButtonSpace : VLCUIUnits.largeSpacing;
     _playQueueButtonTrailingConstraint.constant = placeInFakeToolbar ? realButtonSpace: VLCUIUnits.largeSpacing;
@@ -718,7 +1013,7 @@ NSString * const VLCUseClassicVideoPlayerLayoutKey = @"VLCUseClassicVideoPlayerL
 {
     VLCLibraryWindow * const libraryWindow = (VLCLibraryWindow*)self.view.window;
     if (libraryWindow != nil) {
-        [libraryWindow.splitViewController toggleMultifunctionSidebar:self];
+        [libraryWindow.splitViewController togglePlayQueueSidebar:self];
     }
 }
 

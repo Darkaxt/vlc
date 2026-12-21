@@ -933,22 +933,12 @@ typedef NS_ENUM(NSInteger, VLCObjectType) {
 
 - (IBAction)random:(id)sender
 {
-    if (_playQueueController.playbackOrder == VLC_PLAYLIST_PLAYBACK_ORDER_RANDOM) {
-        _playQueueController.playbackOrder = VLC_PLAYLIST_PLAYBACK_ORDER_NORMAL;
-    } else {
-        _playQueueController.playbackOrder = VLC_PLAYLIST_PLAYBACK_ORDER_RANDOM;
-    }
+    [_playQueueController toggleShuffle];
 }
 
 - (IBAction)repeat:(id)sender
 {
-    if (_playQueueController.playbackRepeat == VLC_PLAYLIST_PLAYBACK_REPEAT_CURRENT) {
-        _playQueueController.playbackRepeat = VLC_PLAYLIST_PLAYBACK_REPEAT_ALL;
-    } else if (_playQueueController.playbackRepeat == VLC_PLAYLIST_PLAYBACK_REPEAT_ALL) {
-        _playQueueController.playbackRepeat = VLC_PLAYLIST_PLAYBACK_REPEAT_NONE;
-    } else {
-        _playQueueController.playbackRepeat = VLC_PLAYLIST_PLAYBACK_REPEAT_CURRENT;
-    }
+    [_playQueueController cycleRepeatMode];
 }
 
 - (IBAction)forward:(id)sender
@@ -1469,7 +1459,7 @@ typedef NS_ENUM(NSInteger, VLCObjectType) {
 
 - (IBAction)intfOpenFile:(id)sender
 {
-    [[VLCMain.sharedInstance open] openFileWithAction:^(NSArray *files) {
+    [[VLCMain.sharedInstance open] openFileWithAction:^(NSArray<VLCOpenInputMetadata *> *files) {
         [self->_playQueueController addPlayQueueItems:files];
     }];
 }
@@ -1612,7 +1602,7 @@ typedef NS_ENUM(NSInteger, VLCObjectType) {
 - (IBAction)showPlayQueue:(id)sender
 {
     [VLCMain.sharedInstance.libraryWindowController.window makeKeyAndOrderFront:sender];
-    [VLCMain.sharedInstance.libraryWindow.splitViewController toggleMultifunctionSidebar:self];
+    [VLCMain.sharedInstance.libraryWindow.splitViewController togglePlayQueueSidebar:self];
 }
 
 #pragma mark - Help and Docs

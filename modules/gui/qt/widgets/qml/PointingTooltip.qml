@@ -58,8 +58,8 @@ ToolTipExt {
     }
 
     background: Rectangle {
-        border.color: pointingTooltip.colorContext.border
-        color: pointingTooltip.colorContext.bg.primary
+        border.color: pointingTooltip.Theme.border
+        color: pointingTooltip.Theme.bg.primary
         radius: pointingTooltip.radius
         border.pixelAligned: (radius < Number.EPSILON)
 
@@ -93,8 +93,8 @@ ToolTipExt {
 
                 rotation: 45
 
-                color: pointingTooltip.colorContext.bg.primary
-                border.color: pointingTooltip.colorContext.border
+                color: pointingTooltip.Theme.bg.primary
+                border.color: pointingTooltip.Theme.border
                 border.pixelAligned: false
             }
         }

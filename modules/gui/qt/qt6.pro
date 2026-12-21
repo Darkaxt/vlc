@@ -41,6 +41,12 @@ QT += quick-private
 DEFINES += QT_QUICK_PRIVATE
 }
 
+# Qt < 6.5 (Ubuntu 24.04 ships 6.4.2) has no public QQuickAttachedPropertyPropagator; the
+# Theme attached type uses its private predecessor QQuickAttachedObject (style/colorcontext.hpp).
+lessThan(QT_MAJOR_VERSION, 7):lessThan(QT_MINOR_VERSION, 5) {
+QT += quickcontrols2impl-private
+}
+
 #Get default include paths for moc
 #moc_incude_dirs is not a real command, it only serves as a marker for grepping
 moc_include_dirs_target.commands = moc_include_dirs $$QMAKE_DEFAULT_INCDIRS

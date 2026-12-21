@@ -100,8 +100,8 @@ T.Control {
                 text: defaultDelId.rowModel[defaultDelId.colModel.criteria] ?? ""
 
                 color: defaultDelId.selected
-                    ? defaultDelId.colorContext.fg.highlight
-                    : defaultDelId.colorContext.fg.primary
+                    ? defaultDelId.Theme.fg.highlight
+                    : defaultDelId.Theme.fg.primary
             }
         }
     }
@@ -117,13 +117,10 @@ T.Control {
 
     // Childs
 
-    readonly property ColorContext colorContext: ColorContext {
-        id: theme
-        colorSet: ColorContext.Item
+    Theme.colorSet: Theme.Item
 
-        focused: delegate.visualFocus
-        hovered: delegate.hovered
-    }
+    Theme.focused: delegate.visualFocus
+    Theme.hovered: delegate.hovered
 
     // TODO: Qt bug 6.2: QTBUG-103604
     DoubleClickIgnoringItem {
@@ -211,9 +208,9 @@ T.Control {
 
     background: AnimatedBackground {
         animationDuration: VLCStyle.duration_short
-        enabled: theme.initialized
-        color: delegate.selected ? theme.bg.highlight : theme.bg.primary
-        border.color: visualFocus ? theme.visualFocus : Qt.alpha(theme.visualFocus, 0.0)
+        enabled: delegate.Theme.initialized
+        color: delegate.selected ? delegate.Theme.bg.highlight : delegate.Theme.bg.primary
+        border.color: visualFocus ? delegate.Theme.visualFocus : Qt.alpha(delegate.Theme.visualFocus, 0.0)
     }
 
     contentItem: Row {
@@ -257,7 +254,6 @@ T.Control {
                     currentlyFocused: delegate.visualFocus
                     selected: delegate.selected
                     containsMouse: delegate.hovered
-                    colorContext: theme
                     delegateItem: delegate
                 }
 
