@@ -63,15 +63,21 @@ def retrieve(url, destination, source=None):
                     except OSError as next_failure:
                         failure = next_failure
             raise failure
-    elif (os.environ.get('GITHUB_ACTIONS') == 'true' and parsed.scheme == 'https'
-            and parsed.netloc == 'ftpmirror.gnu.org' and not parsed.query):
+    elif (os.environ.get('GITHUB_ACTIONS') == 'true' and parsed.scheme == 'https' and not parsed.query
+            and parsed.netloc in ('ftpmirror.gnu.org', 'musl.libc.org')):
         # GNU's redirector sends each request to a random volunteer mirror, some
         # of which serve certificates that do not verify or stale trees. The GNU
-        # primary server and the kernel.org mirror carry the same exact path; the
-        # caller's original checksum still decides acceptance.
+        # primary server and the kernel.org mirror carry the same exact path.
+        # musl.libc.org stops answering for hours at a time while the project's
+        # www.musl-libc.org name serves the same release tree. The caller's
+        # original checksum still decides acceptance.
         failure = None
-        for candidate in (url, 'https://ftp.gnu.org/gnu' + parsed.path,
-                          'https://mirrors.kernel.org/gnu' + parsed.path):
+        if parsed.netloc == 'musl.libc.org':
+            candidates = (url, 'https://www.musl-libc.org' + parsed.path)
+        else:
+            candidates = (url, 'https://ftp.gnu.org/gnu' + parsed.path,
+                          'https://mirrors.kernel.org/gnu' + parsed.path)
+        for candidate in candidates:
             if failure is not None:
                 print('SOURCE MIRROR ' + url + ' -> ' + candidate + ': ' + str(failure), flush=True)
             try:
