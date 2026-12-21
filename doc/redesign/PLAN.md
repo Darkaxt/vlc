@@ -1,6 +1,29 @@
 # VLC redesign stages and reconciliation
 
-**21 December weekly maintenance: M23 ACTIVE — normal 1.1.20 integration.**
+**21 December weekly maintenance: M23 COMPLETE — normal 1.1.20 published, independently verified and deployed.**
+
+Normal [redesign-v1.1.20](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.20) is Latest
+with all 29 assets (Windows 5, macOS arm64 6, Linux x86_64 and aarch64 8 each, plus manifest and
+SHA256SUMS), compiled application source `c9308dc5`, integrated upstream `6aecca38` (167 commits
+since `9e9e0f04`) and Windows MPV `83dfa342`. All 29 public assets were downloaded again and
+SHA256 verified with the tag checked exact (`verification/public-artifact-readback.json`,
+`published-tag.json`); a name scan of 27,262 archive members found no private Dolby Vision clip or
+receipt (`verification/private-name-scan.json`). Audited by Astra 6.3 at `c43dc902`: AUTHORIZE
+(9 findings fixed, 8 overruled, 1 declined). Deployed to `D:\Tools\Modern VLC` (1,754 files
+verified, portable profile carried, headless dummy quit at `c9308dc5` loads 604 modules from the
+cache with no stale warnings, HKCU open commands keep `--started-from-file`); retention promoted
+to 1.1.20 (run139, next 140; the run135 reports and 1.1.19 trim receipts it still cites moved to
+`releases/1.1.20/verification/previous-1.1.19` with unchanged hashes).
+Cleanup: the 1.1.19 release folder, the previous deployed tree, superseded weekly exports and
+staging shares, the local copies of published assets except the win64 portable zip, manifest and
+sums, and spent one-off scripts (transactions `8a86647a`, 17,238 files, 16.4 GB, and `5fe54dd0`,
+0.38 GB, 0 residuals); both packaging worktrees and D: scratch including the Sandbox QA mapping;
+in the distro, 18 superseded candidates, the b439f4a9 MPV tree and 1.1.19 scripts (gated
+`native-trim-apply-1.1.20.py`, ticket `3f87c8ec`; the first dry run missed one file because of a
+stray control character in the pattern, recorded and corrected on the same ticket), 2.7 GB freed
+with FITRIM. The distro disk was then compacted through the admin broker (59.1 → 56.6 GB).
+Receipts in `releases/1.1.20/verification/final-cleanup`.
+blockers = 0, tracked_deferrals = 0. The M23 integration record follows.
 
 Requirements: R62 and R111–R113, with every delivered interface, playback, profile and
 runtime-provenance contract preserved, plus the two next-cycle QA items recorded at M22 closure.
@@ -79,7 +102,7 @@ Ledger:
   pass; "Add subtitle file" opens the system dialog; a paused subtitle sits above the bottom
   controls under both engines (`releases/1.1.20/verification/windows/sandbox/qa-1.1.20.json`).
   Observed: the MPV engine ignores VLC's `--start-time` (CLI only; not an M22 item).
-- Publication, deployment, cleanup and disk compaction: pending.
+- Publication, deployment, cleanup and disk compaction: done (closure record above).
 
 **14 December weekly maintenance: M22 COMPLETE — normal 1.1.19 published, independently verified and deployed.**
 
