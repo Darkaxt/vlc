@@ -20,8 +20,10 @@ MULTI_CONSUMERS = {
     'fribidi': {'libfribidi.a': ['freetype', 'libass', 'skins2']},
     'freetype2': {'libfreetype.a': ['aribcaption', 'freetype', 'libass', 'libbluray', 'qt', 'skins2']},
     'ffmpeg': {'libavcodec.a': ['avcodec', 'qt'], 'libavformat.a': ['avcodec', 'qt'],
-        'libavutil.a': ['avcodec', 'qt', 'swscale', 'postproc', 'soxr', 'stream_out_chromaprint'],
-        'libswscale.a': ['swscale']},
+        'libavutil.a': ['avcodec', 'qt', 'swscale', 'postproc', 'soxr', 'stream_out_chromaprint', 'swrmixer'],
+        'libswscale.a': ['swscale'],
+        # 1.1.20: upstream enables swresample for the swresample channel mixer.
+        'libswresample.a': ['swrmixer']},
     'librist': {'librist.a': ['rist', 'access_output_rist']},
 }
 
@@ -157,16 +159,20 @@ def main():
             '0001-swscale-jit-disable-VirtualProtect-usage-in-WUP-buil.patch'],
         # Upstream 1.1.19 RIST update; VideoLAN carries no patches.
         'librist': [],
+        # Upstream 1.1.20 mysofa update (spatialaudio's HRTF reader).
+        'mysofa': ['0001-Only-link-with-MATH-library-if-it-s-found.patch',
+            '0002-Always-build-the-static-library-with-position-indep.patch'],
     }
     # contrib applies patches with patch -fp1; libiconv 1.19.1 needs its fuzz.
     fuzzy_patches = {'iconv'}
     # A changed patch set for an unchanged release builds in a new home.
-    revisions = {'zvbi': '-r2', 'freetype2': '-r2'}
+    revisions = {'zvbi': '-r2', 'freetype2': '-r2', 'ffmpeg': '-r2'}
     # Static consumers that are not named after their library.
     consumers = {'ebml': ('mkv', ['modules/demux/mkv/mkv.cpp']),
         'matroska': ('mkv', ['modules/demux/mkv/mkv.cpp']),
         'nfs': ('nfs', ['modules/access/nfs.c']),
         'librist': (None, ['modules/access/rist.c', 'modules/access/rist.h', 'modules/access_output/rist.c']),
+        'mysofa': ('spatialaudio', ['modules/audio_filter/channel_mixer/spatialaudio.cpp']),
         'gme': ('gme', ['modules/demux/gme.c']),
         'iconv': (None, ['src/extras/libc.c', 'modules/codec/libass.c', 'modules/codec/zvbi.c']),
         'fribidi': (None, ['modules/text_renderer/freetype/text_layout.c', 'modules/gui/skins2/src/ft2_font.cpp']),
@@ -185,7 +191,8 @@ def main():
             'modules/access/avio.c', 'modules/demux/avformat/avformat.c', 'modules/demux/avformat/demux.c',
             'modules/demux/avformat/mux.c', 'modules/packetizer/avparser.h', 'modules/packetizer/avparser.c',
             'modules/video_chroma/swscale.c', 'modules/video_filter/postproc.c',
-            'modules/gui/qt/player/embedded_subtitles.hpp'])}
+            'modules/gui/qt/player/embedded_subtitles.hpp',
+            'modules/audio_filter/channel_mixer/swresample.c', 'modules/audio_filter/channel_mixer/swresample.h'])}
     names = {'aom': ('libaom-{v}.tar.gz', 'libaom.a', 'aom'),
         'mad': ('libmad-{v}.tar.gz', 'libmad.a', 'mad'),
         'mpg123': ('mpg123-{v}.tar.bz2', 'libmpg123.a', 'libmpg123'),
@@ -199,11 +206,12 @@ def main():
         'fribidi': ('fribidi-{v}.tar.xz', 'libfribidi.a', 'fribidi'),
         'freetype2': ('freetype-{v}.tar.xz', 'libfreetype.a', 'freetype2'),
         'ffmpeg': ('ffmpeg-{v}.tar.xz', 'libavcodec.a', 'libavcodec'),
-        'librist': ('librist-v{v}.tar.gz', 'librist.a', 'librist')}
+        'librist': ('librist-v{v}.tar.gz', 'librist.a', 'librist'),
+        'mysofa': ('libmysofa-{v}.tar.gz', 'libmysofa.a', 'libmysofa')}
     records = []
     # iconv precedes zvbi, which compiles against its header.
     for component in ('iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'ebml', 'matroska', 'nfs', 'dav1d',
-                      'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist'):
+                      'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist', 'mysofa'):
         rules_dir = repo / 'contrib/src' / component
         version = contrib_version(rules_dir / 'rules.mak', component)
         template, library, pc = names[component]
@@ -288,7 +296,7 @@ def main():
                     '--enable-libopenjpeg', '--disable-debug', '--disable-avdevice', '--disable-devices',
                     '--disable-avfilter', '--disable-filters', '--disable-protocol=concat', '--disable-bsfs',
                     '--disable-bzlib', '--disable-libvpx', '--enable-bsf=vp9_superframe',
-                    '--disable-swresample', '--disable-iconv', '--disable-avisynth', '--disable-nvenc',
+                    '--enable-swresample', '--disable-iconv', '--disable-avisynth', '--disable-nvenc',
                     '--disable-linux-perf', '--enable-libmp3lame', '--enable-cross-compile',
                     '--disable-programs', '--cross-prefix=x86_64-w64-mingw32-', '--arch=x86_64',
                     '--target-os=mingw32', '--enable-w32threads', '--disable-d3d12va', '--enable-dxva2',
@@ -342,7 +350,8 @@ def main():
                 'nfs': ['-DENABLE_TLS=OFF', '-DENABLE_TESTS=OFF', '-DENABLE_UTILS=OFF',
                     '-DENABLE_EXAMPLES=OFF', '-DENABLE_DOCUMENTATION=OFF'],
                 'mpg123': ['-DBUILD_LIBOUT123=OFF', '-DBUILD_PROGRAMS=OFF'],
-                'gme': ['-DENABLE_UBSAN=OFF']}[component]
+                'gme': ['-DENABLE_UBSAN=OFF'],
+                'mysofa': ['-DBUILD_TESTS=OFF', '-DCMAKE_POLICY_VERSION_MINIMUM=3.5']}[component]
             if not (build / 'CMakeCache.txt').exists():
                 subprocess.run(['cmake', '-S', str(source / 'ports/cmake' if component == 'mpg123' else source),
                     '-B', str(build), '-G', 'Ninja', '-DCMAKE_TOOLCHAIN_FILE=' + str(cross_path),
@@ -355,8 +364,8 @@ def main():
             subprocess.run(['cmake', '--build', str(build), '--parallel', '1'], env=env, check=True)
             subprocess.run(['cmake', '--install', str(build)], env=env, check=True)
         for pc_name in {'gme': ['libgme'], 'fribidi': ['fribidi'], 'freetype2': ['freetype2'],
-                        'ffmpeg': ['libavcodec', 'libavformat', 'libavutil', 'libswscale'],
-                        'librist': ['librist']}.get(component, []):
+                        'ffmpeg': ['libavcodec', 'libavformat', 'libavutil', 'libswscale', 'libswresample'],
+                        'librist': ['librist'], 'mysofa': ['libmysofa']}.get(component, []):
             pkg_static(prefix / 'lib/pkgconfig' / (pc_name + '.pc'))
         pc_version = version
         if component == 'freetype2':

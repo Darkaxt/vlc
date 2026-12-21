@@ -23,6 +23,9 @@ libswscale_plugin.la: $(upstream_codec_libdir)/libswscale.a $(upstream_codec_lib
 libpostproc_plugin.la libsoxr_plugin.la libstream_out_chromaprint_plugin.la: $(upstream_codec_libdir)/libavutil.a $(upstream_codec_recipe)
 # 1.1.19: librist links the RIST access and access-output modules.
 librist_plugin.la libaccess_output_rist_plugin.la: $(upstream_codec_libdir)/librist.a $(upstream_codec_recipe)
+# 1.1.20: swresample links the channel mixer; mysofa links spatialaudio.
+libswrmixer_plugin.la: $(upstream_codec_libdir)/libswresample.a $(upstream_codec_libdir)/libavutil.a $(upstream_codec_recipe)
+libspatialaudio_plugin.la: $(upstream_codec_libdir)/libmysofa.a $(upstream_codec_recipe)
 # Qt is built explicitly by build-player.sh. Build the flat module graph in
 # this make process: recursive "all" discards the extra -f makefile arguments.
 all-am: $(BUILT_SOURCES)
@@ -38,6 +41,8 @@ libnfs_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/nfs.map
 libdav1d_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/dav1d.map
 librist_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/rist.map
 libaccess_output_rist_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/access_output_rist.map
+libswrmixer_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/swrmixer.map
+libspatialaudio_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/spatialaudio.map
 # libmad's configure probe uses --with-mad; the link itself also binds the archive.
 MAD_LIBS = $(upstream_codec_libdir)/libmad.a
 

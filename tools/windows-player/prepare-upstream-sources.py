@@ -13,7 +13,7 @@ def main():
     parser.add_argument('--upstream-ref', required=True)
     parser.add_argument('--destination', required=True, type=Path)
     parser.add_argument('--receipt', required=True, type=Path)
-    parser.add_argument('--components', nargs='+', choices=['medialibrary', 'aom', 'mad', 'mpg123', 'zvbi', 'zlib', 'png', 'ebml', 'matroska', 'nfs', 'dav1d', 'iconv', 'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist', 'utf8proc', 'qtbase', 'qtshadertools', 'qtdeclarative', 'qtsvg'], default=['medialibrary'])
+    parser.add_argument('--components', nargs='+', choices=['medialibrary', 'aom', 'mad', 'mpg123', 'zvbi', 'zlib', 'png', 'ebml', 'matroska', 'nfs', 'dav1d', 'iconv', 'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist', 'mysofa', 'utf8proc', 'qtbase', 'qtshadertools', 'qtdeclarative', 'qtsvg'], default=['medialibrary'])
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[2]
     revision = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', args.upstream_ref], text=True).strip()
@@ -38,6 +38,7 @@ def main():
         'freetype2': ('FREETYPE2', 'freetype-{v}.tar.xz', 'https://download.savannah.gnu.org/releases/freetype/freetype-{v}.tar.xz'),
         'ffmpeg': ('FFMPEG_MAJ', 'ffmpeg-{v}.tar.xz', 'https://ffmpeg.org/releases/ffmpeg-{v}.tar.xz'),
         'librist': ('LIBRIST', 'librist-v{v}.tar.gz', 'https://code.videolan.org/rist/librist/-/archive/v{v}/librist-v{v}.tar.gz'),
+        'mysofa': ('MYSOFA', 'libmysofa-{v}.tar.gz', 'https://github.com/hoene/libmysofa/archive/v{v}.tar.gz'),
         'utf8proc': ('UTF8PROC', 'utf8proc-{v}.tar.gz', 'https://github.com/JuliaStrings/utf8proc/releases/download/v{v}/utf8proc-{v}.tar.gz')}
     # Qt modules share the version declared in contrib/src/main.mak.
     for module, package in (('qtbase', 'qt'), ('qtshadertools', 'qtshadertools'),
