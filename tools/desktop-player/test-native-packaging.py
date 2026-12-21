@@ -1238,7 +1238,7 @@ class NativePackagingTest(unittest.TestCase):
         libraries, overrides, archives = [], [], []
         variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION', 'librist': 'LIBRIST_VERSION'}
         for component in ('iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'libarchive', 'ebml', 'matroska',
-                          'nfs', 'dav1d', 'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist'):
+                          'nfs', 'dav1d', 'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist', 'mysofa'):
             folder = HERE.parents[1] / 'contrib/src' / component
             variable = variables.get(component, component.upper() + '_VERSION')
             version = re.search(r'^' + variable + r' := v?([0-9.]+)$',
