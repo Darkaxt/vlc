@@ -230,7 +230,7 @@ def main():
             assert not home.exists(), 'Inspect interrupted source preparation before changing it'
             source.mkdir(parents=True)
             with tarfile.open(archive) as tar:
-                links = []
+                links, regular = [], set()
                 for item in tar:
                     parts = Path(item.name).parts
                     assert not Path(item.name).is_absolute() and '..' not in parts
@@ -247,17 +247,18 @@ def main():
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_bytes(tar.extractfile(item).read())
                         target.chmod(0o755 if item.mode & 0o111 else 0o644)
+                        regular.add(os.path.normpath(os.path.join(*parts[1:])))
                 # Symlinks (mysofa's share/default.sofa, which its install step needs)
-                # become copies of the regular file they name inside the same tree.
+                # become copies of the regular archive file they name inside the same
+                # tree; a link to another link fails whatever the member order.
                 for item in links:
                     parts = Path(item.name).parts
                     resolved = os.path.normpath(os.path.join(*parts[1:-1], item.linkname)
                                                 if len(parts) > 2 else item.linkname)
                     assert not os.path.isabs(item.linkname) and not resolved.startswith('..'), \
                         'Archive link leaves its tree: ' + item.name
+                    assert resolved in regular, 'Archive link to a non-file: ' + item.name
                     origin = source / resolved
-                    assert origin.is_file() and not origin.is_symlink(), \
-                        'Archive link to a non-file: ' + item.name
                     target = source.joinpath(*parts[1:])
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(origin, target)
