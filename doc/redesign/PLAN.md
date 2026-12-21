@@ -45,15 +45,18 @@ Ledger:
   still sit behind the controls; VLC playback is covered on every platform.
 - Ruling: the audit's size-ratchet findings on upstream-imported files (AUTHORS, NEWS,
   modules/codec/cc.c, the macOS VLCMainVideoView xib/controller, src/input/input.c MainLoop,
-  src/video_output/video_output.c) are overruled: the content is upstream's verbatim and the fork
-  keeps those files identical to upstream so later merges stay clean. PLAN.md growth is this
+  src/video_output/video_output.c) are overruled: the flagged growth is upstream's content merged
+  verbatim (input.c and video_output.c also carry the fork's own small retained changes), and the
+  fork does not restructure upstream code so later merges stay clean. PLAN.md growth is this
   record; its split is tracked by the maintenance finding. Cost if wrong: none for users.
 - Audit round 1 (Astra, BLOCK at `15633499`): fixed the Qt < 6.8 accessibility guard, the
   private-build `focusOutEvent` definition, ResumeDialog `click()` on Qt 6.4, and reworked the
   subtitle lift (transient SPU field, best-effort mpv write, floating player excluded).
 - Windows: run136 building from `15633499` (ticket 37465f85 attempt 3); the round-1 fixes need a
   correction build after the audit authorizes.
-- Linux, macOS arm64: not dispatched.
+- Linux, macOS arm64: CI dispatched on `15633499` (x86_64 50777186134, aarch64 50777273610 on the
+  `-aarch64` dispatch branch, arm64 50777195777); the audited head is dispatched again after
+  authorization.
 - QA, publication, deployment, cleanup and disk compaction: pending.
 
 **14 December weekly maintenance: M22 COMPLETE — normal 1.1.19 published, independently verified and deployed.**

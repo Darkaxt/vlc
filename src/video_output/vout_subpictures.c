@@ -1033,8 +1033,9 @@ static struct subpicture_region_rendered *SpuRenderRegion(spu_t *spu,
         y_margin = apply_scale ? spu_invscale_h(sys->margin, scale_size) : sys->margin;
     if (!crop_requested && subpic->b_subtitle && sys->controls_clearance > 0)
     {
-        const unsigned area_height = apply_scale ? output_height
-                                   : (unsigned)spu_invscale_h(output_height, scale_size);
+        /* The margin is subtracted in the subtitle's original coordinates on
+         * both paths, before any scaling to the output. */
+        const unsigned area_height = (unsigned)spu_invscale_h(output_height, scale_size);
         y_margin += (int)((uint64_t)area_height * (unsigned)sys->controls_clearance / 1000);
     }
 
