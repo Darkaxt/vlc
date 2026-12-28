@@ -64,17 +64,27 @@ def removal_script(names):
 
 
 def retirement_script(copies):
-    """Compare each earlier shipped file with its embedded copy before removing it.
+    """Remove each untouched earlier file, or none of them.
 
-    Runs before the payload is written, so a file in use stops the upgrade with nothing changed.
+    Runs before the payload is written. When one file cannot be read or deleted, the ones
+    already removed come back from their embedded copies and the installation stops.
     """
+    assert len(copies) <= 10, 'One NSIS register ($R0 to $R9) remembers each result'
     lines = ['!macro RetireEarlierFiles', '  InitPluginsDir']
+    lines += ['  StrCpy $R%d "kept"' % index for index in range(len(copies))]
+    restore = []
     for index, (name, source) in enumerate(copies):
         assert not PurePosixPath(name).is_absolute() and '..' not in PurePosixPath(name).parts
-        lines += ['  File "/oname=$PLUGINSDIR\\retired-%d" "%s"' % (index, nsis_string(str(source))),
-                  '  StrCpy $0 "$PLUGINSDIR\\retired-%d"' % index,
-                  '  StrCpy $1 "$INSTDIR\\' + nsis_string(name.replace('/', '\\')) + '"',
-                  '  Call RetireShippedFile', '  IfErrors install_failed']
+        shipped = '$PLUGINSDIR\\retired-%d' % index
+        installed = '$INSTDIR\\' + nsis_string(name.replace('/', '\\'))
+        lines += ['  File "/oname=%s" "%s"' % (shipped, nsis_string(str(source))),
+                  '  StrCpy $0 "%s"' % shipped, '  StrCpy $1 "%s"' % installed,
+                  '  StrCpy $6 %d' % source.stat().st_size,
+                  '  Call RetireShippedFile', '  StrCpy $R%d $7' % index,
+                  '  StrCmp $7 "failed" retire_restore']
+        restore += ['  StrCmp $R%d "removed" 0 +2' % index,
+                    '  CopyFiles /SILENT "%s" "%s"' % (shipped, installed)]
+    lines += ['  Goto retire_finished', '  retire_restore:', *restore, '  Goto install_failed', '  retire_finished:']
     return '\n'.join([*lines, '!macroend', ''])
 
 

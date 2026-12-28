@@ -46,40 +46,49 @@ Function .onVerifyInstDir
 FunctionEnd
 
 ; Delete an earlier release's file ($1) only when it still equals the copy that
-; release shipped ($0). A file the user changed stays. The error flag reports a
-; file that could not be compared or deleted, such as one still in use.
+; release shipped ($0, $6 bytes). $7 tells what happened: "removed", "kept" (absent
+; or changed by the user) or "failed" (could not be read or deleted, nothing done).
+; IfErrors clears the flag it tests and a read error looks like the end of the file,
+; so the result is explicit and exactly $6 bytes are read.
 Function RetireShippedFile
-  ClearErrors
+  StrCpy $7 "kept"
   IfFileExists "$1" 0 retire_done
   IfFileExists "$1\*.*" retire_done
+  StrCpy $7 "failed"
+  ClearErrors
   FileOpen $2 "$0" r
   IfErrors retire_done
   FileOpen $3 "$1" r
-  IfErrors retire_unreadable
+  IfErrors retire_close_shipped
+  FileSeek $3 0 END $5
+  IfErrors retire_close
+  StrCmp $5 "-1" retire_close
+  StrCmp $5 $6 0 retire_changed
+  FileSeek $3 0 SET
+  IfErrors retire_close
   retire_next:
-    ClearErrors
+    StrCmp $6 0 retire_same
     FileReadByte $2 $4
-    IfErrors 0 +2
-    StrCpy $4 "end"
-    ClearErrors
+    IfErrors retire_close
     FileReadByte $3 $5
-    IfErrors 0 +2
-    StrCpy $5 "end"
+    IfErrors retire_close
     StrCmp $4 $5 0 retire_changed
-    StrCmp $4 "end" 0 retire_next
-  FileClose $2
+    IntOp $6 $6 - 1
+    Goto retire_next
+  retire_same:
   FileClose $3
+  FileClose $2
   ClearErrors
   Delete "$1"
-  Goto retire_done
-  retire_unreadable:
-  FileClose $2
-  SetErrors
+  IfErrors retire_done
+  StrCpy $7 "removed"
   Goto retire_done
   retire_changed:
-  FileClose $2
+  StrCpy $7 "kept"
+  retire_close:
   FileClose $3
-  ClearErrors
+  retire_close_shipped:
+  FileClose $2
   retire_done:
 FunctionEnd
 

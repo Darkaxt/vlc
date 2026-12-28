@@ -20,7 +20,9 @@
 Releases up to 1.1.20 copied every script except VLSub from the first SDK build, so script fixes and
 removals did not arrive. When upstream removes a script that a release shipped, nothing is needed for
 new packages; add its shipped SHA-256 to `RETIRED` so the installer also removes the untouched copy
-on an upgrade; a copy that is in use stops the upgrade before anything is written. `verify-packaged-plugin-cache.py --expected-modules` takes the last release's module
+on an upgrade. A copy that is in use stops the upgrade before the payload is written and earlier
+removals are undone; `test_windows_installer.py` runs that code in Windows when `VLC_MAKENSIS` and
+`VLC_INSTALLER_TEST_ROOT` are set. `verify-packaged-plugin-cache.py --expected-modules` takes the last release's module
 count plus the modules the new one adds (1.1.20 loaded 604).
 
 ## Weekly1.1.19 continuation (14 December)

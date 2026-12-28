@@ -114,31 +114,42 @@ try {
     $before = Get-ProfileHashes
     # Fresh installations never contain a retired file. An upgrade removes the
     # copy an earlier release shipped and keeps one the user changed.
-    $retired = @(Get-ChildItem -LiteralPath $RetiredFiles -File -Recurse | ForEach-Object { $_.FullName.Substring($RetiredFiles.TrimEnd('\').Length + 1) })
+    $retired = @(Get-ChildItem -LiteralPath $RetiredFiles -File -Recurse | ForEach-Object { $_.FullName.Substring($RetiredFiles.TrimEnd('\').Length + 1) } | Sort-Object)
     if ($retired.Count -lt 2) { throw 'Retired file copies are missing' }
     foreach ($name in $retired) {
         if (Test-Path -LiteralPath (Join-Path $installation $name)) { throw "Fresh install contains a retired file: $name" }
-        Copy-Item -LiteralPath (Join-Path $RetiredFiles $name) -Destination (Join-Path $installation $name)
     }
-    $changedRetired = Join-Path $installation $retired[-1]
-    [IO.File]::AppendAllText($changedRetired, 'user change')
-    $changedHash = (Get-FileHash -LiteralPath $changedRetired).Hash
-    # A retired file in use cannot be deleted: the upgrade must fail, not claim success.
-    $lockedRetired = Join-Path $installation $retired[0]
-    $lock = [IO.File]::Open($lockedRetired, 'Open', 'Read', 'Read')
+    function Restore-RetiredFiles {
+        foreach ($name in $retired) { Copy-Item -LiteralPath (Join-Path $RetiredFiles $name) -Destination (Join-Path $installation $name) -Force }
+    }
+    # The last one is in use and cannot be deleted: the upgrade must fail and leave every file.
+    Restore-RetiredFiles
+    $lock = [IO.File]::Open((Join-Path $installation $retired[-1]), 'Open', 'Read', 'Read')
     try {
         if ((Invoke-OwnedProcess $Installer @('/S', "/D=$installation") 'upgrade-with-locked-file') -eq 0) { throw 'Upgrade ignored a retired file it could not delete' }
     } finally { $lock.Dispose() }
-    if (-not (Test-Path -LiteralPath $lockedRetired)) { throw 'The locked file disappeared' }
+    foreach ($name in $retired) {
+        if ((Get-FileHash -LiteralPath (Join-Path $installation $name)).Hash -ne (Get-FileHash -LiteralPath (Join-Path $RetiredFiles $name)).Hash) { throw "Refused upgrade changed: $name" }
+    }
+    Assert-Payload
     if ((Get-ProfileHashes) -ne $before) { throw 'Refused upgrade changed portable user data' }
     $record.locked_retired_file_stops_upgrade = $true
-    if ((Invoke-OwnedProcess $Installer @('/S', "/D=$installation") 'upgrade') -ne 0) { throw 'Upgrade failed' }
-    Assert-Payload
-    if ((Get-ProfileHashes) -ne $before) { throw 'Upgrade changed portable user data' }
-    foreach ($name in $retired | Select-Object -SkipLast 1) {
-        if (Test-Path -LiteralPath (Join-Path $installation $name)) { throw "Upgrade kept a retired file: $name" }
+    # Change the last one by adding to it, then the first one without changing its length.
+    foreach ($changedName in $retired[-1], $retired[0]) {
+        Restore-RetiredFiles
+        $changedRetired = Join-Path $installation $changedName
+        $bytes = [IO.File]::ReadAllBytes($changedRetired)
+        if ($changedName -eq $retired[0]) { $bytes[-1] = $bytes[-1] -bxor 1 } else { $bytes += [byte]33 }
+        [IO.File]::WriteAllBytes($changedRetired, $bytes)
+        $changedHash = (Get-FileHash -LiteralPath $changedRetired).Hash
+        if ((Invoke-OwnedProcess $Installer @('/S', "/D=$installation") 'upgrade') -ne 0) { throw 'Upgrade failed' }
+        Assert-Payload
+        if ((Get-ProfileHashes) -ne $before) { throw 'Upgrade changed portable user data' }
+        foreach ($name in $retired | Where-Object { $_ -ne $changedName }) {
+            if (Test-Path -LiteralPath (Join-Path $installation $name)) { throw "Upgrade kept a retired file: $name" }
+        }
+        if ((Get-FileHash -LiteralPath $changedRetired).Hash -ne $changedHash) { throw 'Upgrade touched a changed file' }
     }
-    if ((Get-FileHash -LiteralPath $changedRetired).Hash -ne $changedHash) { throw 'Upgrade touched a changed file' }
     $record.retired_files_removed = $true
     $record.changed_retired_file_preserved = $true
     $newer = Join-Path $work 'newer installation with spaces'
