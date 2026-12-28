@@ -212,7 +212,7 @@ class NativePackagingTest(unittest.TestCase):
 
     def test_ci_release_sources_use_the_original_asset_without_retry_or_fallback(self):
         import source_transport as transport
-        target = Path('/owned/exact.download')
+        target = Path(sys.argv_scratch) / ('transport-' + uuid.uuid4().hex) / 'exact.download'
         url = 'https://github.com/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.xz'
         with patch.dict(transport.os.environ, {'GITHUB_ACTIONS':'true', 'GH_TOKEN':'test-token'}, clear=True), \
                 patch.object(transport.subprocess, 'run') as run, \
@@ -267,7 +267,7 @@ class NativePackagingTest(unittest.TestCase):
 
     def test_ci_upstream_sources_retry_the_same_url_only_after_transient_failures(self):
         import source_transport as transport
-        target = Path('/owned/exact.download')
+        target = Path(sys.argv_scratch) / ('transport-' + uuid.uuid4().hex) / 'exact.download'
         url = 'https://downloads.sourceforge.net/project/freetype/freetype2/2.14.3/freetype-2.14.3.tar.xz'
         timeout = transport.urllib.error.URLError(TimeoutError(60, 'Operation timed out'))
         with patch.dict(transport.os.environ, {'GITHUB_ACTIONS':'true'}, clear=True), \
@@ -297,7 +297,7 @@ class NativePackagingTest(unittest.TestCase):
 
     def test_ci_gnu_redirector_sources_fall_back_to_the_gnu_primary_and_kernel_mirror(self):
         import source_transport as transport
-        target = Path('/owned/exact.download')
+        target = Path(sys.argv_scratch) / ('transport-' + uuid.uuid4().hex) / 'exact.download'
         url = 'https://ftpmirror.gnu.org/gettext/gettext-1.0.tar.gz'
         primary = 'https://ftp.gnu.org/gnu/gettext/gettext-1.0.tar.gz'
         kernel = 'https://mirrors.kernel.org/gnu/gettext/gettext-1.0.tar.gz'
@@ -315,7 +315,7 @@ class NativePackagingTest(unittest.TestCase):
 
     def test_ci_musl_sources_fall_back_to_the_debian_and_ubuntu_archives(self):
         import source_transport as transport
-        target = Path('/owned/exact.download')
+        target = Path(sys.argv_scratch) / ('transport-' + uuid.uuid4().hex) / 'exact.download'
         url = 'https://musl.libc.org/releases/musl-1.2.5.tar.gz'
         debian = 'https://deb.debian.org/debian/pool/main/m/musl/musl_1.2.5.orig.tar.gz'
         ubuntu = 'http://azure.archive.ubuntu.com/ubuntu/pool/universe/m/musl/musl_1.2.5.orig.tar.gz'
@@ -340,7 +340,7 @@ class NativePackagingTest(unittest.TestCase):
 
     def test_ci_ubuntu_pool_sources_use_the_runner_mirror_after_a_global_failure(self):
         import source_transport as transport
-        target = Path('/owned/exact.download')
+        target = Path(sys.argv_scratch) / ('transport-' + uuid.uuid4().hex) / 'exact.download'
         url = 'https://archive.ubuntu.com/ubuntu/pool/main/a/acl/acl_2.3.2-1build1.1.debian.tar.xz'
         mirror = 'https://azure.archive.ubuntu.com/ubuntu/pool/main/a/acl/acl_2.3.2-1build1.1.debian.tar.xz'
         with patch.dict(transport.os.environ, {'GITHUB_ACTIONS':'true'}, clear=True), \
