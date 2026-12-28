@@ -53,10 +53,13 @@ vlc_modules += {
     'enabled' : opengl_dep.found() and not (have_ios or have_tvos or host_system == 'android')
 }
 
+# Headers only: GLES2 is called through the function table of the provider
+opengles2_headers = opengles2_dep.partial_dependency(compile_args: true, includes: true)
+
 libvlc_opengles = []
 if opengles2_dep.found()
     libvlc_opengles = static_library('vlc_opengles',
-                                     dependencies: [gl_common_dep, m_lib],
+                                     dependencies: [gl_common_dep, opengles2_headers, m_lib],
                                      c_args: '-DUSE_OPENGL_ES2')
 endif
 
@@ -73,6 +76,7 @@ elif opengles2_dep.found() or have_ios or have_tvos or host_system == 'android'
     gl_vout_dep = declare_dependency(
         link_with: libvlc_opengles,
         compile_args: ['-DUSE_OPENGL_ES2'],
+        dependencies: [opengles2_headers],
     )
 endif
 
@@ -93,7 +97,7 @@ elif opengles2_dep.found() or have_ios or have_tvos or host_system == 'android'
     gl_plugin_dep = declare_dependency(
         link_with: libvlc_opengles,
         compile_args: opengl_headers_c_args + ['-DUSE_OPENGL_ES2'],
-        dependencies: [opengles2_dep.partial_dependency(compile_args: true, includes: true)],
+        dependencies: [opengles2_headers],
     )
 endif
 
@@ -105,11 +109,45 @@ vlc_modules += {
             opengl_vout_commonsources
         ],
     'link_with' : [libvlc_opengles],
-    'dependencies' : [gl_common_dep, m_lib],
+    'dependencies' : [gl_common_dep, opengles2_headers, m_lib],
     'c_args' : ['-DUSE_OPENGL_ES2'],
     'plugin_dir' : 'video_output',
     'enabled' : opengles2_dep.found(),
 }
+
+# macOS OpenGL vouts
+if have_osx
+    vlc_modules += {
+        'name' : 'vout_macosx',
+        'sources' : [files('../macosx.m'), opengl_vout_commonsources],
+        'objc_args' : ['-fobjc-arc'],
+        'dependencies' : [gl_plugin_dep, opengl_dep, m_lib, frameworks['Cocoa']],
+        'plugin_dir' : 'video_output',
+    }
+
+    vlc_modules += {
+        'name' : 'caopengllayer',
+        'sources' : [files('../caopengllayer.m'), opengl_vout_commonsources],
+        'objc_args' : ['-fobjc-arc'],
+        'dependencies' : [
+            gl_plugin_dep, opengl_dep, m_lib,
+            frameworks['Cocoa'], frameworks['QuartzCore'],
+        ],
+        'plugin_dir' : 'video_output',
+    }
+
+    vlc_modules += {
+        'name' : 'glinterop_cvpx',
+        'sources' : files('interop_cvpx.m'),
+        'link_with' : [libvlc_vtutils],
+        'dependencies' : [
+            gl_common_dep, opengl_dep,
+            frameworks['Foundation'], frameworks['CoreVideo'],
+            frameworks['IOSurface'], frameworks['Metal'],
+        ],
+        'plugin_dir' : 'video_output',
+    }
+endif
 
 # glfilter_draw
 vlc_modules += {
@@ -167,6 +205,14 @@ vlc_modules += {
     'link_with' : [ d3d9_common_lib ],
     'plugin_dir' : 'video_output',
     'enabled' : have_win_desktop and opengl32_lib.found() and dxva2_dep.found() and not missing_win_glew,
+}
+
+vlc_modules += {
+    'name' : 'glinterop_gst_mem',
+    'sources' : files('interop_gst_mem.c'),
+    'dependencies' : [gst_deps, opengl_dep, egl_dep],
+    'plugin_dir' : 'video_output',
+    'enabled' : have_gst_decode and opengl_dep.found() and egl_dep.found(),
 }
 
 # glinterop_vaapi - VAAPI (E)GL interop

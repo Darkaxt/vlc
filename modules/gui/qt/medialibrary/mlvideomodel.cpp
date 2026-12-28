@@ -51,6 +51,8 @@ QVariant MLVideoModel::itemRoleData(const MLItem *item, int role) const
         return QVariant::fromValue(video->getChannel());
     case VIDEO_DISPLAY_MRL:
         return QVariant::fromValue(video->getDisplayMRL());
+    case VIDEO_FILE_SIZE:
+        return QVariant::fromValue<qint64>(video->getFileSize());
     case VIDEO_VIDEO_TRACK:
         return getVariantList(video->getVideoDesc());
     case VIDEO_AUDIO_TRACK:
@@ -74,6 +76,7 @@ QHash<int, QByteArray> MLVideoModel::roleNames() const
         {VIDEO_RESOLUTION, QByteArrayLiteral("resolution_name")},
         {VIDEO_CHANNEL, QByteArrayLiteral("channel")},
         {VIDEO_DISPLAY_MRL, QByteArrayLiteral("display_mrl")},
+        {VIDEO_FILE_SIZE, QByteArrayLiteral("fileSize")},
         {VIDEO_VIDEO_TRACK, QByteArrayLiteral("videoDesc")},
         {VIDEO_AUDIO_TRACK, QByteArrayLiteral("audioDesc")},
         {VIDEO_SUBTITLE_TRACK, QByteArrayLiteral("subtitleDesc")},

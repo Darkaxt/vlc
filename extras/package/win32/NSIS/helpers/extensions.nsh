@@ -1,5 +1,9 @@
 !include "StrFunc.nsh"
 
+; COM class served by "vlc.exe -Embedding" (bin/winvlc.c): Explorer hands
+; it the whole selection at once instead of starting one process per file
+!define VLC_VERB_CLSID "{564C4320-6D65-6469-6120-706C61796572}"
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; 1. File type associations ;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -7,9 +11,31 @@
 ;; "Initialize" string functions
 ${StrRep}
 ${StrCase}
+${StrStr}
+
+;; Extensions registered for the first time by this installer: ".a;.b;"
+Var NewExtensions
+
+;; During an upgrade, what a previous VLC registered is left untouched:
+;; the user may have changed it. Only the commands are refreshed.
+;; Returns $1 != "" if the extension $R0 must be kept as it is.
+Function KeepExtension
+  StrCpy $1 ""
+  ${If} $PreviousVersion != ""
+  ${AndIf} $ReinstallType != "2" ; not when the user asks to change settings
+    ReadRegStr $1 HKCR "VLC$R0" ""
+  ${EndIf}
+FunctionEnd
 
 ;; Function that associates one extension with VLC
 Function AssociateExtension
+  ; Upgrade: only the new extensions
+  ${If} $PreviousVersion != ""
+  ${AndIf} $ReinstallType != "2"
+    ${StrStr} $1 ";$NewExtensions" ";$R0;"
+    StrCmp $1 "" NoAssociation
+  ${EndIf}
+
   ; back up old value for extension $R0 (eg. ".opt")
   ReadRegStr $1 HKCR "$R0" ""
   StrCmp $1 "" NoBackup
@@ -17,11 +43,25 @@ Function AssociateExtension
     WriteRegStr HKCR "$R0" "VLC.backup" $1
 NoBackup:
   WriteRegStr HKCR "$R0" "" "VLC$R0"
+NoAssociation:
 FunctionEnd
 
 ;; Function that registers one extension for VLC
 Function RegisterExtension
   ; R0 contains the extension, R1 contains the type (Audio/Video)
+  WriteRegStr HKCR "Applications\vlc.exe\SupportedTypes" "$R0" ""
+  WriteRegStr HKLM "Software\Clients\Media\VLC\Capabilities\FileAssociations" "$R0" "VLC$R0"
+
+  Call KeepExtension
+
+  ; The command is always refreshed
+  WriteRegStr HKCR "VLC$R0\shell\Open" "MultiSelectModel" "Player"
+  WriteRegStr HKCR "VLC$R0\shell\Open\command" "" '"$INSTDIR\vlc.exe" --started-from-file "%1"'
+  WriteRegStr HKCR "VLC$R0\shell\Open\command" "DelegateExecute" "${VLC_VERB_CLSID}"
+
+  StrCmp $1 "" 0 Kept
+  StrCpy $NewExtensions "$NewExtensions$R0;"
+
   ; Remove the leading dot from the filetype string
   ${StrRep} $R2 $R0 "." ""
   ; And capitalize the extension
@@ -30,23 +70,27 @@ Function RegisterExtension
   WriteRegStr HKCR "VLC$R0" "" "$R2 $R1 File (VLC)"
   WriteRegStr HKCR "VLC$R0\shell" "" "Open"
   WriteRegStr HKCR "VLC$R0\shell\Open" "" "$(ShellAssociation_Play)"
-  WriteRegStr HKCR "VLC$R0\shell\Open" "MultiSelectModel" "Player"
-  WriteRegStr HKCR "VLC$R0\shell\Open\command" "" '"$INSTDIR\vlc.exe" --started-from-file "%1"'
   WriteRegStr HKCR "VLC$R0\DefaultIcon" "" '"$INSTDIR\vlc.exe",0'
-  WriteRegStr HKCR "Applications\vlc.exe\SupportedTypes" $0 ""
-
-    WriteRegStr HKLM "Software\Clients\Media\VLC\Capabilities\FileAssociations" "$R0" "VLC$R0"
+Kept:
 FunctionEnd
 
 ;; Function that registers one skin extension for VLC
 Function RegisterSkinExtension
+  WriteRegStr HKLM "Software\Clients\Media\VLC\Capabilities\FileAssociations" "$R0" "VLC$R0"
+
+  Call KeepExtension
+
+  ; The command is always refreshed
+  WriteRegStr HKCR "VLC$R0\shell\Open\command" "" '"$INSTDIR\vlc.exe" -Iskins --skins2-last "%1"'
+
+  StrCmp $1 "" 0 Kept
+  StrCpy $NewExtensions "$NewExtensions$R0;"
+
   WriteRegStr HKCR "VLC$R0" "" "VLC skin file ($R0)"
   WriteRegStr HKCR "VLC$R0\shell" "" "Open"
   WriteRegStr HKCR "VLC$R0\shell\Open" "" ""
-  WriteRegStr HKCR "VLC$R0\shell\Open\command" "" '"$INSTDIR\vlc.exe" -Iskins --skins2-last "%1"'
   WriteRegStr HKCR "VLC$R0\DefaultIcon" "" '"$INSTDIR\vlc.exe",0'
-
-    WriteRegStr HKLM "Software\Clients\Media\VLC\Capabilities\FileAssociations" "$R0" "VLC$R0"
+Kept:
 FunctionEnd
 
 ;; Function that removes one extension that VLC owns.
@@ -291,15 +335,28 @@ FunctionEnd
   WriteRegStr HKCR ${EXT}\shell\PlayWithVLC "Icon" '"$INSTDIR\vlc.exe",0'
   WriteRegStr HKCR ${EXT}\shell\PlayWithVLC "MultiSelectModel" "Player"
   WriteRegStr HKCR ${EXT}\shell\PlayWithVLC\command "" '"$INSTDIR\vlc.exe" --started-from-file --no-playlist-enqueue "%1"'
+  WriteRegStr HKCR ${EXT}\shell\PlayWithVLC\command "DelegateExecute" "${VLC_VERB_CLSID}"
 
   WriteRegStr HKCR ${EXT}\shell\AddToPlaylistVLC "" "$(ContextMenuEntry_AddToPlaylist)"
   WriteRegStr HKCR ${EXT}\shell\AddToPlaylistVLC "Icon" '"$INSTDIR\vlc.exe",0'
   WriteRegStr HKCR ${EXT}\shell\AddToPlaylistVLC "MultiSelectModel" "Player"
   WriteRegStr HKCR ${EXT}\shell\AddToPlaylistVLC\command "" '"$INSTDIR\vlc.exe" --started-from-file --playlist-enqueue "%1"'
+  WriteRegStr HKCR ${EXT}\shell\AddToPlaylistVLC\command "DelegateExecute" "${VLC_VERB_CLSID}"
 !macroend
 
+!define Archive.iso
+!define Archive.zip
+!define Archive.rar
+
 !macro AddContextMenu TYPE EXT
-  !insertmacro AddContextMenuExt VLC${EXT}
+  ; Only offer VLC on archives and disc images associated with VLC.
+  !ifdef Archive${EXT}
+    !insertmacro AddContextMenuExt VLC${EXT}
+  !else
+    ; Show the entries even when VLC is not the default player.
+    !insertmacro DeleteContextMenuExt VLC${EXT} ; previous versions
+    !insertmacro AddContextMenuExt SystemFileAssociations\${EXT}
+  !endif
 !macroend
 
 !macro DeleteContextMenuExt EXT
@@ -308,7 +365,10 @@ FunctionEnd
 !macroend
 
 !macro DeleteContextMenu TYPE EXT
-  !insertmacro DeleteContextMenuExt VLC${EXT}
+  !insertmacro DeleteContextMenuExt VLC${EXT} ; previous versions
+  !insertmacro DeleteContextMenuExt SystemFileAssociations\${EXT}
+  DeleteRegKey /ifempty HKCR SystemFileAssociations\${EXT}\shell
+  DeleteRegKey /ifempty HKCR SystemFileAssociations\${EXT}
 !macroend
 
 

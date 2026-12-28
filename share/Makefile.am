@@ -39,7 +39,6 @@ LUA_MODULES = \
 	lua/playlist/vimeo.lua \
 	lua/playlist/vocaroo.lua \
 	lua/playlist/twitch.lua \
-	lua/playlist/zapiks.lua \
 	lua/sd/fmc.lua \
 	lua/sd/jamendo.lua \
 	$(NULL)
@@ -73,9 +72,10 @@ CLEANFILES += $(desktop_DATA) $(appdata_DATA)
 	$(AM_V_at)mv -f tmp-$@ $@
 
 org.videolan.vlc.appdata.xml: org.videolan.vlc.appdata.xml.in
-	$(AM_V_GEN)$(MSGFMT) --xml --template "$<" -d "$(top_srcdir)/po" \
-			-o "$@.tmp" || \
-		cp $< $@.tmp
+	$(AM_V_GEN)rm -f "$@.tmp"
+	$(AM_V_at)$(MSGFMT) --xml --template "$<" -d "$(top_srcdir)/po" \
+			-o "$@.tmp" && test -s "$@.tmp" || \
+		cp "$<" "$@.tmp"
 	$(AM_V_at)mv -f "$@.tmp" "$@"
 
 iconsdatadir = $(datadir)/icons/hicolor

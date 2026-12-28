@@ -63,21 +63,19 @@ vlc_modules += {
     'plugin_dir' : 'codec',
 }
 
-# libfluidsynth (MIDI synthetizer) plugin
+# Prefer VLC's FluidLite contrib when both MIDI synthesizers are available.
 fluidsynth_option = get_option('fluidsynth')
 fluidsynth_module_flags = []
+fluidsynth_link_language = 'c'
 if not fluidsynth_option.disabled()
     fluidsynth_module_flags += f'-DDATADIR="@sysdatadir_path@"'
-    fluidsynth_dep = dependency('fluidsynth', version: '>= 1.1.2', required: false)
-    if not fluidsynth_dep.found()
-        fluidsynth_dep = dependency('fluidlite', required: false)
-        if fluidsynth_dep.found()
-            fluidsynth_module_flags += '-DHAVE_FLUIDLITE_H'
-        endif
-    endif
-
-    if fluidsynth_option.enabled() and not fluidsynth_dep.found()
-        error('Neither fluidsynth or fluidlite were found.')
+    fluidsynth_dep = dependency('fluidlite', required: false)
+    if fluidsynth_dep.found()
+        fluidsynth_module_flags += '-DHAVE_FLUIDLITE_H'
+    else
+        fluidsynth_dep = dependency('fluidsynth', version: '>= 1.1.2', required: fluidsynth_option)
+        # Static FluidSynth archives can contain C++ code (the DLS loader).
+        fluidsynth_link_language = 'cpp'
     endif
 else
     fluidsynth_dep = dependency('', required: false)
@@ -87,6 +85,7 @@ vlc_modules += {
     'name' : 'fluidsynth',
     'sources' : files('fluidsynth.c'),
     'dependencies' : [fluidsynth_dep, m_lib],
+    'link_language' : fluidsynth_link_language,
     'c_args' : fluidsynth_module_flags,
     'plugin_dir' : 'codec',
     'enabled' : fluidsynth_dep.found(),
@@ -388,7 +387,7 @@ vlc_modules += {
 }
 
 # zvbi
-use_zvbi = zvbi_dep.found() and get_option('zvbi').enabled()
+use_zvbi = zvbi_dep.found() and get_option('zvbi').allowed()
 vlc_modules += {
     'name' : 'zvbi',
     'sources' : files('zvbi.c'),
@@ -402,7 +401,7 @@ vlc_modules += {
     'name' : 'telx',
     'sources' : files('telx.c'),
     'plugin_dir' : 'codec',
-    'enabled' : not use_zvbi and get_option('telx').enabled(),
+    'enabled' : get_option('telx').allowed(),
 }
 
 # textst
@@ -564,6 +563,18 @@ vlc_modules += {
     'enabled' : vorbis_dep.found() and vorbisenc_dep.found() and ogg_dep.found()
 }
 
+# Tremor fixed-point Vorbis decoder
+tremor_dep = dependency('vorbisidec', required: get_option('tremor').require(
+    ogg_dep.found(), error_message: 'Tremor requires libogg'))
+vlc_modules += {
+    'name' : 'tremor',
+    'sources' : files('vorbis.c'),
+    'c_args' : ['-DPLUGIN_TREMOR'],
+    'dependencies' : [tremor_dep, ogg_dep],
+    'plugin_dir' : 'codec',
+    'enabled' : tremor_dep.found(),
+}
+
 # OggSpots decoder
 vlc_modules += {
     'name' : 'oggspots',
@@ -631,6 +642,22 @@ if host_system == 'darwin'
 
 endif
 
+# GStreamer video decoder
+vlc_modules += {
+    'name' : 'gstdecode',
+    'sources' : files(
+        'gstreamer/gstdecode.c',
+        'gstreamer/gstvlcpictureplaneallocator.c',
+        'gstreamer/gstvlcvideopool.c',
+        'gstreamer/gstvlcvideosink.c',
+        'gstreamer/gstcopypicture.c',
+        'gstreamer/fourcc.c',
+    ),
+    'dependencies' : gst_deps,
+    'plugin_dir' : 'codec',
+    'enabled' : have_gst_decode,
+}
+
 # FFmpeg common helper library
 libavcodec_common = disabler()
 avcodec_compile_dep = disabler()
@@ -694,10 +721,6 @@ vlc_modules += {
     'enabled' : avcodec_dep.found(),
 }
 
-if get_option('libva').enabled() and get_option('avcodec').disabled()
-    error('-Dlibva=enabled and -Davcodec=disabled options are mutually exclusive. Use -Davcodec=disabled')
-endif
-
 libva_dep = dependency('libva', version: '>= 1.0', required: get_option('libva'))
 vlc_modules += {
     'name' : 'vaapi',
@@ -708,10 +731,7 @@ vlc_modules += {
         ),
     'dependencies' : [avcodec_dep, libva_dep, avutil_dep],
     'plugin_dir' : 'codec',
-    'enabled' : get_option('libva').require(
-        avcodec_dep.found() and avutil_dep.found(),
-        error_message: 'VAAPI requires avcodec').allowed() and
-        libva_dep.found()
+    'enabled' : avcodec_dep.found() and avutil_dep.found() and libva_dep.found(),
 }
 
 if host_system == 'windows'
@@ -857,7 +877,11 @@ vlc_modules += {
 }
 
 # x264 10-bit encoder (requires x264 >= 0.153)
-x26410b_dep = dependency('x264', version: '>= 0.153', required: get_option('x264'))
+# An older libx264 only skips this plugin, even if x264 is requested.
+x26410b_dep = dependency('', required: false)
+if get_option('x264').allowed()
+    x26410b_dep = dependency('x264', version: '>= 0.153', required: false)
+endif
 vlc_modules += {
     'name' : 'x26410b',
     'sources' : files('x264.c'),
@@ -994,6 +1018,16 @@ vlc_modules += {
     'dependencies' : [dav1d_dep],
     'plugin_dir' : 'codec',
     'enabled' : dav1d_dep.found(),
+}
+
+# davs2 AVS2 decoder
+davs2_dep = dependency('davs2', required: get_option('davs2'))
+vlc_modules += {
+    'name' : 'davs2',
+    'sources' : files('davs2.c'),
+    'dependencies' : [davs2_dep, m_lib],
+    'plugin_dir' : 'codec',
+    'enabled' : davs2_dep.found(),
 }
 
 # tests

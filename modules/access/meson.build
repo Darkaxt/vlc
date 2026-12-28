@@ -46,6 +46,14 @@ vlc_modules += {
     'plugin_dir' : 'access',
 }
 
+# Emscripten JavaScript file access
+vlc_modules += {
+    'name' : 'emjsfile',
+    'sources' : files('emjsfile.c'),
+    'plugin_dir' : 'access',
+    'enabled' : host_system == 'emscripten',
+}
+
 # Dummy access module
 vlc_modules += {
     'name' : 'idummy',
@@ -103,10 +111,13 @@ if alsa_dep.found()
 endif
 
 # OSS access
-if get_option('oss').disable_auto_if(
-    host_system not in ['freebsd', 'netbsd', 'dragonfly']).allowed()
-
-    # TODO: Actually add the OSS module
+if have_oss
+    vlc_modules += {
+        'name' : 'access_oss',
+        'sources' : files('oss.c'),
+        'dependencies' : [ossaudio_dep],
+        'plugin_dir' : 'access',
+    }
 endif
 
 # JACK input module
@@ -449,6 +460,14 @@ if host_system == 'linux'
             ],
             'c_args' : ['-DHAVE_LINUX_DVB'],
             'plugin_dir' : 'access',
+        }
+
+        vlc_modules += {
+            'name' : 'dvb',
+            'sources' : files('dvb/access.c', 'dvb/linux_dvb.c', 'dvb/scan.c', 'dvb/scan_list.c'),
+            'dependencies' : [libdvbpsi_dep],
+            'plugin_dir' : 'access',
+            'enabled' : libdvbpsi_dep.found(),
         }
     else
         message('Has Linux DVB 5.1 or higher: NO')

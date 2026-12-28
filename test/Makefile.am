@@ -66,6 +66,7 @@ check_PROGRAMS = \
 	test_src_interface_dialog \
 	test_src_media_source \
 	test_src_misc_bits \
+	test_src_misc_ureduce \
 	test_src_misc_chroma_probe \
 	test_src_misc_epg \
 	test_src_misc_keystore \
@@ -110,13 +111,15 @@ check_PROGRAMS += $(player_programs)
 if HAVE_GL
 check_PROGRAMS += \
 	test_modules_video_output_opengl_filters \
-	test_modules_video_output_opengl_sub_renderer
+	test_modules_video_output_opengl_sub_renderer \
+	test_modules_video_output_opengl_vout_helper
 endif
 
 if HAVE_GLES2
 check_PROGRAMS += \
 	test_modules_video_output_opengl_es2_filters \
-	test_modules_video_output_opengl_es2_sub_renderer
+	test_modules_video_output_opengl_es2_sub_renderer \
+	test_modules_video_output_opengl_es2_vout_helper
 endif
 
 if HAVE_DARWIN
@@ -332,6 +335,8 @@ test_src_player_tracks_ids_SOURCES = src/player/common.h src/player/modules.c \
 test_src_player_tracks_ids_LDADD = $(LIBVLCCORE) $(LIBVLC) $(LIBM)
 test_src_misc_bits_SOURCES = src/misc/bits.c
 test_src_misc_bits_LDADD = $(LIBVLC)
+test_src_misc_ureduce_SOURCES = src/misc/ureduce.c
+test_src_misc_ureduce_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_src_misc_epg_SOURCES = src/misc/epg.c
 test_src_misc_epg_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_src_misc_keystore_SOURCES = src/misc/keystore.c
@@ -477,6 +482,20 @@ test_modules_video_output_opengl_sub_renderer_CPPFLAGS = $(AM_CPPFLAGS) -DVLC_TE
 test_modules_video_output_opengl_es2_sub_renderer_SOURCES = $(test_modules_video_output_opengl_sub_renderer_SOURCES)
 test_modules_video_output_opengl_es2_sub_renderer_LDADD = $(LIBVLCCORE) $(LIBVLC) $(LIBPLACEBO_LIBS) ../modules/libvlc_opengles.la
 test_modules_video_output_opengl_es2_sub_renderer_CPPFLAGS = $(AM_CPPFLAGS) -DVLC_TEST_OPENGL_API=VLC_OPENGL_ES2
+
+test_modules_video_output_opengl_vout_helper_SOURCES = \
+	modules/video_output/opengl/vout_helper.c \
+	../modules/video_output/opengl/vout_helper.c \
+	../modules/video_output/opengl/vout_helper.h \
+	../modules/video_output/opengl/renderer.c \
+	../modules/video_output/opengl/renderer.h \
+	../modules/video_output/opengl/sub_renderer.c \
+	../modules/video_output/opengl/sub_renderer.h
+test_modules_video_output_opengl_vout_helper_LDADD = $(LIBVLCCORE) $(LIBVLC) ../modules/libvlc_opengl.la $(LIBM)
+test_modules_video_output_opengl_vout_helper_CPPFLAGS = $(AM_CPPFLAGS) -DVLC_TEST_OPENGL_API=VLC_OPENGL
+test_modules_video_output_opengl_es2_vout_helper_SOURCES = $(test_modules_video_output_opengl_vout_helper_SOURCES)
+test_modules_video_output_opengl_es2_vout_helper_LDADD = $(LIBVLCCORE) $(LIBVLC) ../modules/libvlc_opengles.la $(LIBM)
+test_modules_video_output_opengl_es2_vout_helper_CPPFLAGS = $(AM_CPPFLAGS) -DVLC_TEST_OPENGL_API=VLC_OPENGL_ES2 -DUSE_OPENGL_ES2
 
 test_modules_stream_out_transcode_SOURCES = \
 	modules/stream_out/transcode.c \

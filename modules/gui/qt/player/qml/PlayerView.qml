@@ -1174,7 +1174,7 @@ FocusScope {
         sourceComponent: PlaylistPane {
             id: playlistView
 
-            property real maximumWidth: (rootPlayer.width + playlistView.rightPadding) / 2
+            property real maximumWidth: Math.max(minimumWidth, (rootPlayer.width + playlistView.rightPadding) / 2)
 
             implicitWidth: Math.min(PlayerStyle.px(400), rootPlayer.width - PlayerStyle.px(40))
             height: playlistpopup.height

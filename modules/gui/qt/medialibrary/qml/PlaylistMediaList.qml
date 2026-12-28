@@ -514,6 +514,10 @@ MainViewLoader {
             hint: qsTr("Right click on a media\nto add it to a playlist")
 
             cover: VLCStyle.noArtAlbumCover
+
+            Navigation.parentItem: root
+            Keys.priority: Keys.AfterItem
+            Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
         }
     }
 }

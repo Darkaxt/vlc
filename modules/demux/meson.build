@@ -401,14 +401,21 @@ vlc_modules += {
 
 # TS demux
 aribb24_dep = dependency('aribb24', version: '>= 1.0.1', required: get_option('aribb24'))
-libdvbpsi_dep = dependency('libdvbpsi', version: '>= 1.2.0', required: get_option('libdvbpsi'))
 
-libdvbpsi_c_args = []
-libdvbcsa_dep = dependency('dvbcsa', required: get_option('dvbcsa'))
+# libdvbcsa 1.1.0 does not install a pkg-config file: look for the library too
+dvbcsa_opt = get_option('dvbcsa')
+libdvbcsa_dep = dependency('dvbcsa', required: dvbcsa_opt.enabled() ? false : dvbcsa_opt)
+if not libdvbcsa_dep.found()
+    libdvbcsa_dep = cc.find_library('dvbcsa', has_headers: 'dvbcsa/dvbcsa.h',
+                                    required: dvbcsa_opt)
+endif
 if libdvbcsa_dep.found()
     if cc.has_function('dvbcsa_decrypt', dependencies: [libdvbcsa_dep]) and \
        cc.check_header('dvbcsa/dvbcsa.h', dependencies: [libdvbcsa_dep])
-        libdvbpsi_c_args += ['-DHAVE_DVBCSA']
+        libdvbcsa_dep = declare_dependency(
+            dependencies: libdvbcsa_dep,
+            compile_args: '-DHAVE_DVBCSA',
+        )
     endif
 endif
 
@@ -444,7 +451,7 @@ if libdvbpsi_dep.found()
             '../codec/opus_header.c',
         ),
         'dependencies' : [libdvbpsi_dep, aribb24_dep, libdvbcsa_dep],
-        'c_args' : [libdvbpsi_c_args, arrib24_define],
+        'c_args' : arrib24_define,
         'plugin_dir' : 'demux',
     }
 endif
@@ -475,10 +482,9 @@ endif
 
 # Adaptive streams demuxer
 
-vlc_modules += {
-    'name' : 'adaptive',
-    'enabled' : get_option('adaptive').allowed(),
-    'sources' : files(
+if get_option('adaptive').allowed()
+    adaptive_includes = include_directories('adaptive', '.', '..')
+    adaptive_lib = static_library('vlc_adaptive',
         # DASH specific sources
         'dash/mpd/AdaptationSet.cpp',
         'dash/mpd/AdaptationSet.h',
@@ -555,12 +561,6 @@ vlc_modules += {
         '../packetizer/h266_nal.c',
 
         # General adaptive sources
-
-        # TODO: Remove this source once the adaptive
-        # sources are move to a convenience library
-        # (needed for tests)
-        'adaptive/adaptive.cpp',
-
         'adaptive/playlist/BaseAdaptationSet.cpp',
         'adaptive/playlist/BaseAdaptationSet.h',
         'adaptive/playlist/BasePeriod.cpp',
@@ -684,13 +684,46 @@ vlc_modules += {
         'mp4/libmp4.c',
         'mp4/libmp4.h',
         '../meta_engine/ID3Tag.h',
+        include_directories: [vlc_include_dirs, adaptive_includes],
+        dependencies: [libvlccore_dep, socket_libs, m_lib, z_dep, gcrypt_dep],
+        link_with: vlc_http_lib,
+        pic: true,
+        build_by_default: false,
+        install: false,
+    )
 
-    ),
-    'include_directories' : include_directories('adaptive', './'),
-    'dependencies' : [socket_libs, m_lib, z_dep, gcrypt_dep],
-    'link_with' : vlc_http_lib,
-    'plugin_dir' : 'demux',
-}
+    vlc_modules += {
+        'name' : 'adaptive',
+        'sources' : files('adaptive/adaptive.cpp'),
+        'include_directories' : adaptive_includes,
+        'link_with' : adaptive_lib,
+        'plugin_dir' : 'demux',
+    }
+
+    vlc_tests += {
+        'name' : 'adaptive_test',
+        'suite' : 'demux',
+        'sources' : files(
+            'adaptive/test/logic/BufferingLogic.cpp',
+            'adaptive/test/tools/Conversions.cpp',
+            'adaptive/test/playlist/Inheritables.cpp',
+            'adaptive/test/playlist/M3U8.cpp',
+            'adaptive/test/playlist/SegmentBase.cpp',
+            'adaptive/test/playlist/SegmentList.cpp',
+            'adaptive/test/playlist/SegmentTemplate.cpp',
+            'adaptive/test/playlist/SegmentTimeline.cpp',
+            'adaptive/test/playlist/TemplatedUri.cpp',
+            'adaptive/test/plumbing/CommandsQueue.cpp',
+            'adaptive/test/plumbing/FakeEsOut.cpp',
+            'adaptive/test/SegmentTracker.cpp',
+            'adaptive/test/test.cpp',
+            'adaptive/test/test.hpp',
+        ),
+        'include_directories' : adaptive_includes,
+        'link_with' : adaptive_lib,
+        'module_depends' : ['adaptive'],
+    }
+endif
 
 vlc_modules += {
     'name' : 'ytdl',
