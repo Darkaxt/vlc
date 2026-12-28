@@ -197,7 +197,10 @@ def fetch_source(record, directory, source=None):
                 raise RuntimeError('Source transport failed: ' + record['id'] + ' at '
                                    + record['url'] + ': ' + str(error)) from error
             if digest(temporary) != expected:
-                raise RuntimeError('Downloaded source checksum differs: ' + record['id'])
+                with temporary.open('rb') as stream:
+                    start = stream.read(120)
+                raise RuntimeError('Downloaded source checksum differs: %s (%d bytes, starting %r)'
+                                   % (record['id'], temporary.stat().st_size, start))
             temporary.replace(archive)
         if digest(archive) != expected:
             raise RuntimeError('Retained source checksum differs: ' + record['id'])
