@@ -147,6 +147,8 @@ def main():
                     text = link_map.read_text(errors='strict')
                     assert str(archive) + '(' in text, 'No archive member linked: ' + str(archive) + ' in ' + consumer
                     assert old + '(' not in text, 'Old SDK archive selected: ' + name + ' in ' + consumer
+                    for retired in item.get('retired_archives', []):
+                        assert '/' + retired + '(' not in text, 'Retired archive selected: ' + retired + ' in ' + consumer
                     assert binary.is_file(), binary
                     consumers.setdefault(consumer, {'link_map_sha256': sha(link_map),
                         'unstripped_binary_sha256': sha(binary), 'archives': []})['archives'].append(name)

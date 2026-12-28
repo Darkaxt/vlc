@@ -35,6 +35,11 @@
 #include <QLineEdit>
 #include <QLabel>
 #include <QPushButton>
+#include <QCoreApplication>
+#include <QFileInfo>
+#include <QLocale>
+#include <QPointer>
+#include <QThreadPool>
 
 /* This Dialog has two main modes:
     - General Mode that shows the current Played item, and the stats
@@ -88,6 +93,8 @@ MediaInfoDialog::MediaInfoDialog(qt_intf_t *_p_intf,
     layout->addWidget( infoTabW, 0, 0, 1, 8 );
     layout->addWidget( uriLabel, 1, 0, 1, 1 );
     layout->addWidget( uriLine, 1, 1, 1, 7 );
+    sizeLabel = new QLabel;
+    layout->addWidget( sizeLabel, 2, 0, 1, 6 );
     layout->addWidget( saveMetaButton, 2, 6 );
     layout->addWidget( closeButton, 2, 7 );
 
@@ -207,7 +214,8 @@ void MediaInfoDialog::updateURI( const QString& uri )
 
     /* If URI points to a local file, show the path instead of the URI */
     char *path = vlc_uri2path( qtu( uri ) );
-    if( path != NULL )
+    const bool local = path != NULL;
+    if( local )
     {
         location = qfu( path );
         free( path );
@@ -215,5 +223,23 @@ void MediaInfoDialog::updateURI( const QString& uri )
     else
         location = uri;
 
+    if( location == uriLine->text() )
+        return;
+
     uriLine->setText( location );
+    sizeLabel->clear();
+    if( !local )
+        return; // unknown, e.g. streams
+
+    /* A file on an unreachable share can take seconds to answer */
+    QThreadPool::globalInstance()->start( [self = QPointer<MediaInfoDialog>( this ), location]()
+    {
+        const QFileInfo file( location );
+        const qint64 size = file.isFile() ? file.size() : 0;
+        QMetaObject::invokeMethod( qApp, [self, location, size]()
+        {
+            if( self && size > 0 && self->uriLine->text() == location )
+                self->sizeLabel->setText( qtr( "File Size:" ) + " " + QLocale().formattedDataSize( size ) );
+        }, Qt::QueuedConnection );
+    } );
 }

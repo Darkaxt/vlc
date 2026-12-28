@@ -28,6 +28,7 @@
 #include "info_panels.hpp"
 #include "util/shared_input_item.hpp"
 
+class QLabel;
 class QTabWidget;
 
 class MediaInfoDialog : public QVLCFrame
@@ -64,6 +65,7 @@ private:
 
     QPushButton *saveMetaButton;
     QLineEdit   *uriLine;
+    QLabel      *sizeLabel;
 
 private slots:
     void updateAllTabs( const SharedInputItem & );

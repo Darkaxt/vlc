@@ -484,7 +484,12 @@ void vlc_placebo_DoviMetadata(const vlc_video_dovi_metadata_t *src,
         cdst->num_pivots = csrc->num_pivots;
         assert(csrc->num_pivots <= ARRAY_SIZE(csrc->pivots));
         for (int i = 0; i < csrc->num_pivots; i++) {
+#if PL_API_VER >= 387
+            /* The pivots are codes divided by 2^BL_bit_depth since v7.387 */
+            const float scale = 1.0f / (1 << src->bl_bit_depth);
+#else
             const float scale = 1.0f / ((1 << src->bl_bit_depth) - 1);
+#endif
             cdst->pivots[i] = scale * csrc->pivots[i];
         }
         for (int i = 0; i < csrc->num_pivots - 1; i++) {

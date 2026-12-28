@@ -12,7 +12,7 @@ import tarfile
 
 # contrib rules.mak names whose version variable is not <COMPONENT>_VERSION.
 VERSION_VARIABLES = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION',
-    'librist': 'LIBRIST_VERSION'}
+    'librist': 'LIBRIST_VERSION', 'libplacebo': 'PLACEBO_VERSION'}
 # Archives that the delivered VLC plugins/core actually link, per library cohort.
 # Each consumer's GNU linker map must select the overlay member and not the SDK's.
 MULTI_CONSUMERS = {
@@ -26,7 +26,19 @@ MULTI_CONSUMERS = {
         # mixer is built into the avcodec plugin (no separate swrmixer plugin).
         'libswresample.a': ['avcodec']},
     'librist': {'librist.a': ['rist', 'access_output_rist']},
+    # 1.1.21: only the Vulkan renderer compiles shaders to SPIR-V.
+    'glslang': {'libglslang.a': ['placebo_vk']},
+    'libplacebo': {'libplacebo.a': ['placebo', 'placebo_vk', 'placebo_gl', 'glsampler_builtin', 'pl_scale']},
 }
+# SDK archives an overlay merged or dropped (glslang 16 is one library): no
+# recorded consumer may still link a member of these old ones.
+RETIRED_ARCHIVES = {
+    'glslang': ['libSPIRV.a', 'libMachineIndependent.a', 'libGenericCodeGen.a', 'libOSDependent.a',
+        'libOGLCompiler.a', 'libSPVRemapper.a', 'libglslang-default-resource-limits.a'],
+}
+# The pinned Jinja2 the MPV build also uses (modules/gui/qt/player/mpv/source.json).
+JINJA = ('/scratch/downloads/jinja2-3.1.6.tar.gz',
+    '0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d')
 
 
 def pkg_static(path):
@@ -61,6 +73,66 @@ def contrib_version(rules, component):
 def sha(path, algorithm='sha256'):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, algorithm).hexdigest()
+
+
+def prepare_placebo_inputs(repo, base, prefix):
+    """Install fast_float's headers and the pure-Python generators libplacebo runs."""
+    host = base / 'placebo-host-python'
+    records = []
+    for component, member, target in (('fast_float', 'include/fast_float', prefix / 'include/fast_float'),
+                                      ('glad', 'glad', host / 'glad')):
+        rules_dir = repo / 'contrib/src' / component
+        version = contrib_version(rules_dir / 'rules.mak', component)
+        name = component + '-' + version
+        archive = Path('/scratch/mpv-source-inputs') / (name + '.tar.gz')
+        expected = {line.split()[1]: line.split()[0] for line in
+            (rules_dir / 'SHA512SUMS').read_text().splitlines() if line.strip()}[archive.name]
+        assert sha(archive, 'sha512') == expected
+        extract_tree(archive, name + '/' + member, target)
+        records.append({'library': component, 'version': version, 'archive': archive.name, 'sha512': expected,
+            'archive_sha256': sha(archive), 'prefix': str(target.parent), 'patches': {},
+            'use': 'Headers compiled into libplacebo' if component == 'fast_float' else 'Generates the OpenGL loader libplacebo compiles'})
+    jinja = Path(JINJA[0])
+    assert sha(jinja) == JINJA[1]
+    extract_tree(jinja, 'jinja2-3.1.6/src/jinja2', host / 'jinja2')
+    return host, records
+
+
+def extract_tree(archive, member, target):
+    """Write the regular files below one archive folder, replacing nothing that differs."""
+    count = 0
+    with tarfile.open(archive) as tar:
+        for item in tar:
+            path = Path(item.name)
+            if not item.isfile() or not path.is_relative_to(member):
+                continue
+            assert '..' not in path.parts
+            output = target / path.relative_to(member)
+            data = tar.extractfile(item).read()
+            if output.exists():
+                assert output.read_bytes() == data, output
+            else:
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_bytes(data)
+            count += 1
+    assert count, (archive, member)
+
+
+def finish_placebo_pkg_config(repo, prefix):
+    """Name the static dependencies as contrib does, without the SDK's retired glslang parts."""
+    path = prefix / 'lib/pkgconfig/libplacebo.pc'
+    # Flatten first: the rewrite only covers archive paths in the public Libs field.
+    pkg_static(path)
+    subprocess.run(['python3', '-B', str(repo / 'contrib/src/pkg-rewrite-absolute.py'), '-i', str(path)], check=True)
+    text = path.read_text()
+    line = re.search(r'^Libs: .*$', text, re.M).group(0)
+    retired = {'-l' + name.removeprefix('lib').removesuffix('.a') for name in RETIRED_ARCHIVES['glslang']}
+    tokens = [token for token in line.split() if token not in retired]
+    assert '-lplacebo' in tokens and '-lglslang' in tokens and '-lstdc++' in tokens, tokens
+    path.write_text(text.replace(line, ' '.join(tokens)))
+    # configure.ac builds the Vulkan and OpenGL renderers only when these are set.
+    for name in ('vulkan', 'vk_proc_addr', 'opengl', 'gl_proc_addr', 'glslang', 'dovi'):
+        assert re.search(r'^pl_has_' + name + r'=1$', text, re.M), name
 
 
 def stage_image_sources(repo, archives, retained, include_archive=False):
@@ -163,6 +235,12 @@ def main():
         # Upstream 1.1.20 mysofa update (spatialaudio's HRTF reader).
         'mysofa': ['0001-Only-link-with-MATH-library-if-it-s-found.patch',
             '0002-Always-build-the-static-library-with-position-indep.patch'],
+        # Upstream 1.1.21 GPU renderer update.
+        'glslang': ['glslang-win32.patch', 'glslang-apple.patch'],
+        'libplacebo': ['0001-vulkan-meson-add-the-clang-gcc-C-runtime.patch',
+            '0001-meson-allow-overriding-python3-path.patch',
+            '0001-meson-look-for-glslang-in-the-Vulkan-SDK-too.patch',
+            '0001-convert-print-the-integers-without-std-to_chars-when.patch'],
     }
     # contrib applies patches with patch -fp1; libiconv 1.19.1 needs its fuzz.
     fuzzy_patches = {'iconv'}
@@ -175,6 +253,12 @@ def main():
         'librist': (None, ['modules/access/rist.c', 'modules/access/rist.h', 'modules/access_output/rist.c']),
         'mysofa': ('spatialaudio', ['modules/audio_filter/channel_mixer/spatialaudio.cpp']),
         'gme': ('gme', ['modules/demux/gme.c']),
+        'glslang': (None, []),
+        'libplacebo': (None, ['modules/video_output/libplacebo/utils.h', 'modules/video_output/libplacebo/utils.c',
+            'modules/video_output/libplacebo/instance.h', 'modules/video_output/libplacebo/instance.c',
+            'modules/video_output/libplacebo/instance_opengl.c', 'modules/video_output/libplacebo/instance_vulkan.c',
+            'modules/video_output/libplacebo/display.c', 'modules/video_output/opengl/pl_scale.c',
+            'modules/video_output/opengl/sampler.c', 'modules/video_output/vulkan/platform.h']),
         'iconv': (None, ['src/extras/libc.c', 'modules/codec/libass.c', 'modules/codec/zvbi.c']),
         'fribidi': (None, ['modules/text_renderer/freetype/text_layout.c', 'modules/gui/skins2/src/ft2_font.cpp']),
         'freetype2': (None, ['modules/text_renderer/freetype/freetype.h',
@@ -208,11 +292,14 @@ def main():
         'freetype2': ('freetype-{v}.tar.xz', 'libfreetype.a', 'freetype2'),
         'ffmpeg': ('ffmpeg-{v}.tar.xz', 'libavcodec.a', 'libavcodec'),
         'librist': ('librist-v{v}.tar.gz', 'librist.a', 'librist'),
-        'mysofa': ('libmysofa-{v}.tar.gz', 'libmysofa.a', 'libmysofa')}
+        'mysofa': ('libmysofa-{v}.tar.gz', 'libmysofa.a', 'libmysofa'),
+        'glslang': ('glslang-{v}.tar.gz', 'libglslang.a', None),
+        'libplacebo': ('libplacebo-v{v}.tar.gz', 'libplacebo.a', 'libplacebo')}
+    placebo_python, build_inputs = prepare_placebo_inputs(repo, base, prefix)
     records = []
-    # iconv precedes zvbi, which compiles against its header.
+    # iconv precedes zvbi, which compiles against its header; glslang precedes libplacebo.
     for component in ('iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'ebml', 'matroska', 'nfs', 'dav1d',
-                      'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist', 'mysofa'):
+                      'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist', 'mysofa', 'glslang', 'libplacebo'):
         rules_dir = repo / 'contrib/src' / component
         version = contrib_version(rules_dir / 'rules.mak', component)
         template, library, pc = names[component]
@@ -324,20 +411,28 @@ def main():
                     '--ranlib=x86_64-w64-mingw32-gcc-ranlib'], cwd=build, env=env, check=True)
             subprocess.run(['make', '-j1'], cwd=build, env=env, check=True)
             subprocess.run(['make', '-j1', 'install-libs', 'install-headers'], cwd=build, env=env, check=True)
-        elif component in ('fribidi', 'freetype2', 'librist'):
+        elif component in ('fribidi', 'freetype2', 'librist', 'libplacebo'):
             options = {'fribidi': ['-Ddocs=false', '-Dbin=false', '-Dtests=false'],
                 'freetype2': ['-Dpng=disabled', '-Dbzip2=disabled', '-Dharfbuzz=disabled',
                     '-Dbrotli=disabled'],
                 # contrib's Windows GPL configuration: nettle/gnutls from the SDK.
                 'librist': ['-Dbuilt_tools=false', '-Dtest=false', '-Dhave_mingw_pthreads=true',
-                    '-Duse_nettle=true', '-Duse_mbedtls=false']}[component]
+                    '-Duse_nettle=true', '-Duse_mbedtls=false'],
+                # contrib's options, with the features the SDK's 5.264.1 had named explicitly.
+                'libplacebo': ['-Dpython-path=/usr/bin/python3', '-Dprefer_static=true',
+                    '-Dvulkan=enabled', '-Dvk-proc-addr=enabled', '-Dvulkan-sdk=' + str(prefix),
+                    '-Dvulkan-registry=' + str(sdk / 'share/vulkan/registry/vk.xml'),
+                    '-Dopengl=enabled', '-Dgl-proc-addr=enabled', '-Dglslang=enabled', '-Dshaderc=disabled',
+                    '-Dd3d11=disabled', '-Ddovi=enabled', '-Dlibdovi=disabled', '-Dlcms=disabled',
+                    '-Dxxhash=disabled', '-Dunwind=disabled', '-Ddemos=false', '-Dtests=false']}[component]
+            meson_env = dict(env, PYTHONPATH=str(placebo_python)) if component == 'libplacebo' else env
             if not (build / 'build.ninja').exists():
                 subprocess.run(['meson', 'setup', str(build), str(source), '--cross-file', str(meson_cross_path),
                     '--prefix', str(prefix), '--libdir', 'lib', '--buildtype', 'release', '-Ddebug=false',
                     '-Db_ndebug=true', '-Ddefault_library=static', *options, '--wrap-mode=nofallback'],
-                    env=env, check=True)
-            subprocess.run(['ninja', '-C', str(build), '-j1'], env=env, check=True)
-            subprocess.run(['meson', 'install', '-C', str(build), '--no-rebuild'], env=env, check=True)
+                    env=meson_env, check=True)
+            subprocess.run(['ninja', '-C', str(build), '-j1'], env=meson_env, check=True)
+            subprocess.run(['meson', 'install', '-C', str(build), '--no-rebuild'], env=meson_env, check=True)
         elif component == 'zvbi':
             if not (source / 'configure').exists():
                 subprocess.run(['autoreconf', '-fiv', '-I', 'm4'], cwd=source, env=env, check=True)
@@ -371,13 +466,16 @@ def main():
                     '-DENABLE_EXAMPLES=OFF', '-DENABLE_DOCUMENTATION=OFF'],
                 'mpg123': ['-DBUILD_LIBOUT123=OFF', '-DBUILD_PROGRAMS=OFF'],
                 'gme': ['-DENABLE_UBSAN=OFF'],
-                'mysofa': ['-DBUILD_TESTS=OFF', '-DCMAKE_POLICY_VERSION_MINIMUM=3.5']}[component]
+                'mysofa': ['-DBUILD_TESTS=OFF', '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'],
+                'glslang': ['-DENABLE_GLSLANG_BINARIES=OFF', '-DGLSLANG_TESTS=OFF', '-DENABLE_OPT=OFF']}[component]
+            # contrib builds glslang's parser without its debug tables.
+            cxx_defines = ' -DYYDEBUG=0' if component == 'glslang' else ''
             if not (build / 'CMakeCache.txt').exists():
                 subprocess.run(['cmake', '-S', str(source / 'ports/cmake' if component == 'mpg123' else source),
                     '-B', str(build), '-G', 'Ninja', '-DCMAKE_TOOLCHAIN_FILE=' + str(cross_path),
                     '-DCMAKE_INSTALL_PREFIX=' + str(prefix), '-DCMAKE_INSTALL_LIBDIR=lib',
                     '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_C_FLAGS_RELEASE=-O3 -g0 -DNDEBUG',
-                    '-DCMAKE_CXX_FLAGS_RELEASE=-O3 -g0 -DNDEBUG',
+                    '-DCMAKE_CXX_FLAGS_RELEASE=-O3 -g0 -DNDEBUG' + cxx_defines,
                     '-DBUILD_SHARED_LIBS=OFF', *options], env=env, check=True)
             if component == 'aom':
                 policy.verify_aom_release_flags((build / 'CMakeCache.txt').read_text())
@@ -387,6 +485,8 @@ def main():
                         'ffmpeg': ['libavcodec', 'libavformat', 'libavutil', 'libswscale', 'libswresample'],
                         'librist': ['librist'], 'mysofa': ['libmysofa']}.get(component, []):
             pkg_static(prefix / 'lib/pkgconfig' / (pc_name + '.pc'))
+        if component == 'libplacebo':
+            finish_placebo_pkg_config(repo, prefix)
         pc_version = version
         if component == 'freetype2':
             # pkg-config reports the libtool version; the header names the release.
@@ -408,6 +508,12 @@ def main():
         elif component == 'mysofa':
             # libmysofa's CMake writes PROJECT_VERSION (major.minor) into its pkg-config file.
             pc_version = '.'.join(version.split('.')[:2])
+        elif component == 'glslang':
+            # glslang installs no pkg-config file; its header names the release.
+            header = (prefix / 'include/glslang/build_info.h').read_text()
+            assert '.'.join(re.search(r'^#define GLSLANG_VERSION_' + part + r'\s+(\d+)', header, re.M).group(1)
+                            for part in ('MAJOR', 'MINOR', 'PATCH')) == version, header
+            pc_version = None
         if component == 'nfs':
             # libnfs release tags differ from the library version its pkg-config reports.
             pc_version = re.search(r'AC_INIT\(\[libnfs\],\s*\[([0-9.]+)\]',
@@ -426,6 +532,8 @@ def main():
         if component in MULTI_CONSUMERS:
             record['links'] = {name: {'sha256': sha(prefix / 'lib' / name), 'consumers': targets}
                                for name, targets in MULTI_CONSUMERS[component].items()}
+            if component in RETIRED_ARCHIVES:
+                record['retired_archives'] = RETIRED_ARCHIVES[component]
         if component == 'aom':
             record['release_flags'] = policy.verify_aom_release_flags((build / 'CMakeCache.txt').read_text())
             record['cmake_cache_sha256'] = sha(build / 'CMakeCache.txt')
@@ -436,7 +544,7 @@ def main():
         source_consumers=['modules/stream_extractor/archive.c',
             'modules/gui/qt/player/subtitle_search.cpp',
             'modules/gui/qt/maininterface/legacy_font_setup.cpp']))
-    receipt = {'schema': 'vlc_redesign.upstream_codec_build.v1', 'libraries': records,
+    receipt = {'schema': 'vlc_redesign.upstream_codec_build.v1', 'libraries': records, 'build_inputs': build_inputs,
         'cross_sha256': sha(cross_path), 'meson_cross_sha256': sha(meson_cross_path), 'sdk_unchanged': True, 'image_dependencies': images}
     (base / 'build-receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
 

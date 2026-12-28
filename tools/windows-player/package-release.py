@@ -27,9 +27,11 @@ def verify_codec_sources(repo, commit, libraries, inventory):
     """Bind selected codec versions and archives to the delivered source revision."""
     assert {item['library'] for item in libraries} == {'iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'archive',
                                                        'ebml', 'matroska', 'nfs', 'dav1d', 'gme',
-                                                       'fribidi', 'freetype2', 'ffmpeg', 'librist', 'mysofa'}
+                                                       'fribidi', 'freetype2', 'ffmpeg', 'librist', 'mysofa',
+                                                       'glslang', 'libplacebo'}
     # contrib rules that do not name their version after the component
-    variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION', 'librist': 'LIBRIST_VERSION'}
+    variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION', 'librist': 'LIBRIST_VERSION',
+                 'libplacebo': 'PLACEBO_VERSION'}
     overrides = {item['library']: item for item in inventory['vlc_dependency_overrides']}
     for item in libraries:
         component = 'libarchive' if item['library'] == 'archive' else item['library']

@@ -25,6 +25,10 @@ libpostproc_plugin.la libsoxr_plugin.la libstream_out_chromaprint_plugin.la: $(u
 librist_plugin.la libaccess_output_rist_plugin.la: $(upstream_codec_libdir)/librist.a $(upstream_codec_recipe)
 # 1.1.20: mysofa links spatialaudio (through the SDK libspatialaudio).
 libspatialaudio_plugin.la: $(upstream_codec_libdir)/libmysofa.a $(upstream_codec_recipe)
+# 1.1.21: libplacebo links the GPU renderers and OpenGL scalers; glslang its Vulkan one.
+upstream_placebo = $(upstream_codec_libdir)/libplacebo.a $(upstream_codec_recipe)
+libplacebo_utils.la libplacebo_plugin.la libplacebo_gl_plugin.la libglsampler_builtin_plugin.la libpl_scale_plugin.la: $(upstream_placebo)
+libplacebo_vk_plugin.la: $(upstream_placebo) $(upstream_codec_libdir)/libglslang.a
 # Qt is built explicitly by build-player.sh. Build the flat module graph in
 # this make process: recursive "all" discards the extra -f makefile arguments.
 all-am: $(BUILT_SOURCES)
@@ -41,6 +45,11 @@ libdav1d_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/dav1d.map
 librist_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/rist.map
 libaccess_output_rist_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/access_output_rist.map
 libspatialaudio_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/spatialaudio.map
+libplacebo_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/placebo.map
+libplacebo_vk_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/placebo_vk.map
+libplacebo_gl_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/placebo_gl.map
+libglsampler_builtin_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/glsampler_builtin.map
+libpl_scale_plugin.la: LDFLAGS += -Wl,-Map,$(upstream_codec_maps)/pl_scale.map
 # libmad's configure probe uses --with-mad; the link itself also binds the archive.
 MAD_LIBS = $(upstream_codec_libdir)/libmad.a
 

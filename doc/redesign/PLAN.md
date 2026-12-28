@@ -1,5 +1,28 @@
 # VLC redesign stages and reconciliation
 
+**28 December weekly maintenance: M24, normal 1.1.21.** Status and acceptance:
+[issue 22](https://github.com/Darkaxt/vlc/issues/22).
+
+Requirements: R62 and R111-R113, with every delivered interface, playback, profile and
+runtime-provenance contract preserved.
+- Merge upstream master `3f24066069c1af6ef078d2d33ef5f5ab452f1269` (128 commits since `6aecca38`)
+  through normal merge history. The fork's `fitVideoWindow` already covers upstream `1d649615`.
+- Windows MPV moves to Darkaxt/mpv master `d7e7a91e78f208dbafcb20594f0bc5e63a9394e4` (plain
+  branch, no AnimeJaNai); FFmpeg `9a861e96` and libplacebo `9fabf6d5` are unchanged.
+- VLC's own renderers: Windows binds libplacebo 7.387.0 (with fast_float 8.2.2 and the glad 2.0.8
+  generator) and glslang 16.7.0 as source-built overlays. Link maps prove libplacebo in the
+  placebo, placebo_vk, placebo_gl, glsampler_builtin and pl_scale plugins, and glslang in
+  placebo_vk, the only plugin that compiles SPIR-V. OpenGL and Vulkan stay enabled.
+- libplacebo 7.387 expects Dolby Vision pivots divided by 2^depth; `vlc_placebo_DoviMetadata`
+  follows it on every platform (Linux already linked 7.387 with the old scale).
+- macOS: the prebuilt contrib pin moves to `e9e73be4`, the last contrib change of `3f240660`.
+- The file size upstream shows in the video grid's information panel is also shown by the media
+  information dialog, which the library's "Properties & metadata" and the player's "Properties"
+  open.
+- Upstream's held-back clock series stays held back; the clock rate is measured again.
+- Upstream's Explorer COM verbs are compiled in but not registered: `fork-installer.nsi`
+  registers no file associations. Its NSIS/MSI changes do not apply to that installer.
+
 **21 December weekly maintenance: M23 COMPLETE — normal 1.1.20 published, independently verified and deployed.**
 
 Normal [redesign-v1.1.20](https://github.com/Darkaxt/vlc/releases/tag/redesign-v1.1.20) is Latest

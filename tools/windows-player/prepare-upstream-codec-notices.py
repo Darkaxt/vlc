@@ -17,7 +17,8 @@ def main():
     manifest_path = args.notices / 'manifest.json'
     manifest = json.loads(manifest_path.read_text())
     images = [dict(item, library=item['name']) for item in receipt['image_dependencies']['libraries']]
-    for record in [*receipt['libraries'], *images]:
+    # build_inputs are compiled into, or generate code for, a listed library.
+    for record in [*receipt['libraries'], *receipt.get('build_inputs', []), *images]:
         archive = args.sources / record['archive']
         with archive.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()

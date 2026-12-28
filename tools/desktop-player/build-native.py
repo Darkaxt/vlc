@@ -579,7 +579,7 @@ def main():
     if native_mac:
         # Reuse upstream's full native codec graph. Qt comes from the native
         # toolchain; the stock MPV graph above remains separate from these VLC
-        # contribs (whose libplacebo ABI is older).
+        # contribs, which carry their own libplacebo.
         triplet = ('aarch64' if arch == 'arm64' else arch) + '-apple-darwin19'
         inputs = json.loads((ROOT / 'tools/desktop-player/native-inputs.json').read_text())
         contrib_sha = inputs['macos_contrib_commit']

@@ -34,7 +34,7 @@ shared_codec_modules = {'GME': ('libgme', ['libgme']), 'FREETYPE': ('freetype2',
     'FRIBIDI': ('fribidi', ['fribidi']), 'AVCODEC': ('libavcodec', ['libavcodec', 'libavutil']),
     'AVFORMAT': ('libavcodec', ['libavformat', 'libavcodec', 'libavutil']),
     'SWSCALE': ('libavcodec', ['libswscale']), 'RIST': ('librist', ['librist']),
-    'SWRESAMPLE': ('libavcodec', ['libswresample', 'libavutil'])}
+    'SWRESAMPLE': ('libavcodec', ['libswresample', 'libavutil']), 'LIBPLACEBO': ('libplacebo', ['libplacebo'])}
 # Further static archives pulled in through a module's pkg-config Requires.
 codec_dependencies = {'MATROSKA': [('libebml', re.search(r'^EBML_VERSION := ([0-9.]+)$',
     (args.source / 'contrib/src/ebml/rules.mak').read_text(), re.M).group(1), 'libebml.a')]}

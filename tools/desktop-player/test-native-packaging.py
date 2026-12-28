@@ -1242,9 +1242,11 @@ class NativePackagingTest(unittest.TestCase):
         scope = {'re': re, 'subprocess': subprocess}
         exec(compile(ast.Module(body=[function], type_ignores=[]), str(path), 'exec'), scope)
         libraries, overrides, archives = [], [], []
-        variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION', 'librist': 'LIBRIST_VERSION'}
+        variables = {'iconv': 'LIBICONV_VERSION', 'ffmpeg': 'FFMPEG_MAJVERSION', 'librist': 'LIBRIST_VERSION',
+                     'libplacebo': 'PLACEBO_VERSION'}
         for component in ('iconv', 'mpg123', 'zvbi', 'mad', 'aom', 'libarchive', 'ebml', 'matroska',
-                          'nfs', 'dav1d', 'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist', 'mysofa'):
+                          'nfs', 'dav1d', 'gme', 'fribidi', 'freetype2', 'ffmpeg', 'librist', 'mysofa',
+                          'glslang', 'libplacebo'):
             folder = HERE.parents[1] / 'contrib/src' / component
             variable = variables.get(component, component.upper() + '_VERSION')
             version = re.search(r'^' + variable + r' := v?([0-9.]+)$',

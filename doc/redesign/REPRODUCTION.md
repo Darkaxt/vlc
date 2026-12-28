@@ -1,5 +1,16 @@
 # Desktop reproduction and recovery
 
+## GPU renderer overlay (1.1.21)
+
+`build-upstream-codecs.py` builds glslang and then libplacebo into the codec overlay prefix.
+`prepare-upstream-sources.py --components fast_float glad glslang libplacebo` fetches the inputs.
+- glslang 16 is a single `libglslang.a`; the SDK's older libSPIRV, libOSDependent, libOGLCompiler
+  and similar archives must not be linked any more (`RETIRED_ARCHIVES`, checked in the link maps).
+- glad and Jinja2 are build-time generators in `placebo-host-python`; fast_float is headers only.
+- `configure.ac` adds the Vulkan and OpenGL renderers only when `libplacebo.pc` reports
+  `pl_has_vulkan=1` and `pl_has_opengl=1`; the build asserts both.
+- The MPV runtime keeps its own separate libplacebo and shaderc.
+
 ## Weekly1.1.19 continuation (14 December)
 
 Read PLAN M22 for status. Normal1.1.19 merges upstream 9e9e0f04 and Windows MPV 62d2a880.
