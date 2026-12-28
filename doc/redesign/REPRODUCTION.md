@@ -25,6 +25,26 @@ removals are undone; `test_windows_installer.py` runs that code in Windows when 
 `VLC_INSTALLER_TEST_ROOT` are set. `verify-packaged-plugin-cache.py --expected-modules` takes the last release's module
 count plus the modules the new one adds (1.1.20 loaded 604).
 
+## Build inputs and hosted runs (1.1.21)
+
+- Windows driver: copy `prepare-build-inputs.py` of the last release along with the driver. It runs the
+  driver's own version lookup and archive check before the ticket is used. Three cycles in a row started
+  from a driver that read `FFMPEG_MAJ_VERSION`; the name is `FFMPEG_MAJVERSION`.
+- `source_transport.py` tries more than one server for Ubuntu pools (archive, Azure, Launchpad), GNU
+  (ftpmirror, ftp.gnu.org, mirrors.kernel.org) and musl (musl.libc.org, then the Debian and Ubuntu
+  original tarballs). The pinned checksum always decides. It removes its destination before a fetch,
+  because a failed job's cache can bring back a partial file.
+- zlib comes from its GitHub release: a runner received other bytes from zlib.net on 28 December. A
+  checksum error now prints the size and first bytes of what arrived.
+- When a Linux job reports "version not found" for a runner library, the image was built before the
+  package was superseded: add an archived Noble source pin.
+- A rerun at the same commit fails with "Package directory already exists". Push a commit that changes
+  only packaging tools, and list its files in that release's `stage-native-artifact.py`. Platforms may ship
+  from different commits only when those listed files are the whole difference.
+- "Not acquired by Runner" on macOS is a capacity miss. Dispatch again, a limited number of times.
+- The build distro has no `fstrim`; the trim script uses the FITRIM ioctl. A defect found by its dry run
+  goes through `build-fail` and `build-correct` on the same ticket.
+
 ## Weekly1.1.19 continuation (14 December)
 
 Read PLAN M22 for status. Normal1.1.19 merges upstream 9e9e0f04 and Windows MPV 62d2a880.
