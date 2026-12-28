@@ -18,7 +18,7 @@
 /**
  * Looks up the size of a media's main file and reports it to the interface thread.
  *
- * The file itself is asked first. When it cannot answer (not a local file, or
+ * The file itself is asked first and its answer counts, also for an empty file. When it cannot answer (not a local file, or
  * not reachable now), the size the media library recorded is used. Both can take
  * seconds on a network share, so they run on a pool thread. \p done is called
  * only for a known size, and never after \p context is gone; the caller checks
@@ -33,7 +33,7 @@ inline void requestMediaFileSize( qt_intf_t *intf, const QByteArray &mrl, QObjec
     QThreadPool::globalInstance()->start(
         [ml, mrl, self = QPointer<QObject>( context ), done = std::move( done )]()
     {
-        qint64 size = 0;
+        qint64 size = -1; // unknown
         if( char *path = vlc_uri2path( mrl.constData() ) )
         {
             const QFileInfo file( qfu( path ) );
@@ -41,7 +41,7 @@ inline void requestMediaFileSize( qt_intf_t *intf, const QByteArray &mrl, QObjec
             if( file.isFile() )
                 size = file.size();
         }
-        if( size <= 0 && ml )
+        if( size < 0 && ml )
         {
             const ml_unique_ptr<vlc_ml_media_t> media { vlc_ml_get_media_by_mrl( ml, mrl.constData() ) };
             if( media && media->p_files )
@@ -50,13 +50,14 @@ inline void requestMediaFileSize( qt_intf_t *intf, const QByteArray &mrl, QObjec
                 {
                     if( file.i_type == VLC_ML_FILE_TYPE_MAIN )
                     {
-                        size = file.i_size;
+                        if( file.i_size > 0 ) // 0: never recorded
+                            size = file.i_size;
                         break;
                     }
                 }
             }
         }
-        if( size <= 0 )
+        if( size < 0 )
             return; // unknown, e.g. streams
         QMetaObject::invokeMethod( qApp, [self, size, done]()
         {

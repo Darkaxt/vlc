@@ -29,8 +29,9 @@ save()
 built=len(json.loads((source/'VLC-PLUGIN-BUILDINFO.json').read_text(encoding='utf-8'))['plugins'])
 cache=generate(package);assert cache['plugin_count']==built
 assert len({row['file'] for row in cache['plugins']})==built
-# Upstream 1.1.21 added the DVD-Audio demuxer inside the existing dvdread plugin.
-index=(package/'plugins/plugins.dat').read_bytes();assert b'dvda\0' in index
+# 1.1.21 has upstream's DVD-Audio demuxer inside the existing dvdread plugin, whose access
+# module already used the dvda shortcut: only the description tells them apart.
+index=(package/'plugins/plugins.dat').read_bytes();assert b'DVDRead DVD-Audio demuxer\0' in index
 receipt['dvda_demux_indexed']=True
 for row in cache['plugins']:assert digest(source/row['file'])==row['sha256']
 receipt['cache']=cache

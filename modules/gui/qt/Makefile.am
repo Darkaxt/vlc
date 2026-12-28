@@ -1375,6 +1375,7 @@ libqml_module_player_a_QML = \
 	player/qml/PlayerSettingsChoice.qml \
 	player/qml/PlayerSettingsSwitch.qml \
 	player/qml/PlayerSettingsPopup.qml \
+	player/qml/PlayerSpeedSlider.qml \
 	player/qml/PlayerSubtitleDialog.qml \
 	player/qml/PlayerSeekAnalysis.qml \
 	player/qml/PlayerQueueHeader.qml \
@@ -1393,6 +1394,8 @@ libqml_module_player_a_QML = \
 	player/qml/LibraryGlass.qml \
 	player/qml/PlayerLibraryHome.qml \
 	player/qml/PlayerLibrary.qml \
+	player/qml/PlayerLibraryAction.qml \
+	player/qml/PlayerLibraryRail.qml \
 	player/qml/PlayerLibraryDisplay.qml \
 	player/qml/PlayerLibraryTextDialog.qml \
 	player/qml/PlayerView.qml \

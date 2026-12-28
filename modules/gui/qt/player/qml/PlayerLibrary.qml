@@ -63,14 +63,15 @@ FocusScope {
     readonly property int itemCount: historyView && !MainCtx.historyEnabled ? 0 : (activeModel ? activeModel.count : 0) + (category === "folderMedia" && childFolderLoader.item ? childFolderLoader.item.folderCount : 0)
     // Nothing to select here: the keyboard belongs on the action that helps, not on an empty grid.
     readonly property bool emptyView: !libraryAvailable || (category !== "home" && ready && !indexing && itemCount === 0)
+    readonly property bool gridFilled: items.visible && items.count > 0
     property Item emptyViewFocus: null
-    onEmptyViewChanged: {
-        if (emptyView) { if (items.activeFocus) Qt.callLater(leaveEmptyView) }
-        else if (emptyViewFocus) {
-            // Content arrived while the substitute still had focus: go back to the grid.
-            if (emptyViewFocus.activeFocus) Helpers.enforceFocus(items,items.lastFocusReason)
-            emptyViewFocus = null
-        }
+    onEmptyViewChanged: if (emptyView && items.activeFocus) Qt.callLater(leaveEmptyView)
+    // Content arrived while the substitute still had focus: go back to the grid.
+    // A search editor keeps it, as the results change while the user types.
+    onGridFilledChanged: if (gridFilled && emptyViewFocus) {
+        const substitute = emptyViewFocus
+        emptyViewFocus = null
+        if (substitute.activeFocus && substitute !== search && substitute !== fullSearch) Helpers.enforceFocus(items,items.lastFocusReason)
     }
     function leaveEmptyView() {
         if (!emptyView || !items.activeFocus) return
@@ -87,7 +88,7 @@ FocusScope {
         if (search.text) return !compact ? fullSearch : search.visible ? search : compactSearch
         if (filter === "unwatched") return compact ? compactSort : fullSort
         if (path.length) return backButton
-        return category === "playlists" ? newPlaylistAction : addItem
+        return category === "playlists" ? newPlaylistAction : rail.addItem
     }
     readonly property bool gridMode: LibraryState.viewMode === "grid"
     signal expandRequested()
@@ -256,31 +257,12 @@ FocusScope {
         elide: Text.ElideRight
     }
     component LibraryIcon: PlayerIconButton {
-        Keys.onReturnPressed: click()
-        Keys.onEnterPressed: click()
+        Keys.onReturnPressed: clicked()
+        Keys.onEnterPressed: clicked()
         implicitWidth: PlayerStyle.px(24)
         implicitHeight: PlayerStyle.px(24)
     }
-    component Action: T.Button {
-        id: action
-        font.family: PlayerStyle.fontFamily
-        font.pixelSize: PlayerStyle.px(14)
-        padding: PlayerStyle.px(8)
-        implicitHeight: PlayerStyle.px(34)
-        implicitWidth: contentItem.implicitWidth + padding * 2
-        hoverEnabled: true
-        activeFocusOnTab: true
-        Keys.onReturnPressed: click()
-        Keys.onEnterPressed: click()
-        Accessible.name: text
-        Accessible.onPressAction: clicked()
-        background: Rectangle {
-            radius: PlayerStyle.px(4)
-            color: action.down || action.hovered || action.checked ? PlayerStyle.hover : "transparent"
-            border.color: PlayerStyle.accent; border.width: action.visualFocus ? PlayerStyle.px(2) : 0
-        }
-        contentItem: Label { text: action.text; font: action.font; verticalAlignment: Text.AlignVCenter; opacity: action.enabled ? 1 : 0.4 }
-    }
+    component Action: PlayerLibraryAction {}
     component LibraryMenu: T.Popup {
         readonly property Item retainedBackdrop: background
         id: menu
@@ -328,98 +310,14 @@ FocusScope {
         leftPadding: PlayerStyle.px(6)
         rightPadding: PlayerStyle.px(6)
     }
-    readonly property var navigation: [
-        {key:"home", title:qsTr("Home"), glyph:"home"},
-        {key:"videos", title:qsTr("Videos"), glyph:"library-videos"},
-        {key:"music", title:qsTr("Music"), glyph:"library-music"},
-        {key:"network", title:qsTr("Network"), glyph:"network"},
-        {key:"playlists", title:qsTr("Playlists"), glyph:"library-playlists"},
-        {key:"recent", title:qsTr("Recent"), glyph:"recent"}
-    ]
-    Rectangle {
+    PlayerLibraryRail {
         id: rail
-        x: compact ? 0 : PlayerStyle.px(8)
-        y: compact ? 0 : PlayerStyle.px(8)
-        width: PlayerStyle.px(compact ? 50 : 200)
-        height: parent.height - (compact ? 0 : PlayerStyle.px(16))
-        radius: compact ? 0 : PlayerStyle.px(6)
-        color: PlayerStyle.dark ? "#1b1b1b" : "#d5d5d5"
-        Flickable {
-            id: navigationViewport
-            anchors.fill: parent
-            contentHeight: navigationColumn.height
-            clip: true
-            function keepFocusVisible() {
-                const item = navigationViewport.Window.window ? navigationViewport.Window.window.activeFocusItem : null
-                if (!item || item.parent !== navigationColumn) return
-                const top = navigationColumn.y+item.y
-                if (top < contentY) contentY = Math.max(0,top)
-                else if (top+item.height > contentY+height) contentY = Math.max(0,top+item.height-height)
-            }
-            onHeightChanged: keepFocusVisible()
-            Connections { target: navigationViewport.Window.window; function onActiveFocusItemChanged() { navigationViewport.keepFocusVisible() } }
-            Column {
-                id: navigationColumn
-                y: PlayerStyle.px(root.compact ? 1 : 5)
-                width: parent.width
-                Repeater {
-                    model: root.navigation
-                    delegate: T.Button {
-                        id: nav
-                        required property var modelData
-                        width: rail.width
-                        height: PlayerStyle.px(46)
-                        hoverEnabled: true; activeFocusOnTab: true
-                        Accessible.name: modelData.title
-                        AccessibleCompat.id: "libraryNav_" + modelData.key
-                        Accessible.onPressAction: clicked()
-                        onClicked: root.navigate(modelData.key)
-                        background: Rectangle {
-                            color: nav.hovered || nav.visualFocus ? PlayerStyle.hover : "transparent"
-                            border.width: nav.visualFocus ? PlayerStyle.px(2) : 0; border.color: PlayerStyle.accent
-                        }
-                        readonly property bool current: root.section === modelData.key || (modelData.key === "videos" && root.section === "allVideos") || (modelData.key === "music" && ["songs","albums","artists","genres"].includes(root.section))
-                        contentItem: Item {
-                            IconImage {
-                                smooth: false
-                                x: PlayerStyle.px(root.compact ? 13 : 19); anchors.verticalCenter: parent.verticalCenter
-                                width: PlayerStyle.px(24); height: width
-                                sourceSize: Qt.size(width,height)
-                                source: "qrc:/redesign/icons/" + nav.modelData.glyph + (nav.current && nav.modelData.key !== "recent" ? "-active" : "") + ".svg"
-                                color: nav.current ? PlayerStyle.accent : PlayerStyle.foreground
-                            }
-                            Label {
-                                visible: !root.compact; x: PlayerStyle.px(54); width: parent.width - x - PlayerStyle.px(8)
-                                anchors.verticalCenter: parent.verticalCenter; text: nav.modelData.title
-                                color: nav.current ? (PlayerStyle.dark ? "#c6c6c6" : PlayerStyle.foreground) : PlayerStyle.foreground
-                            }
-                        }
-                    }
-                }
-                Action {
-                    id: addItem
-                    text: qsTr("Add item")
-                    padding: 0
-                    width: parent.width
-                    implicitHeight: PlayerStyle.px(46)
-                    AccessibleCompat.id: "libraryAddItem"
-                    onClicked: openMenu.openFrom(addItem)
-                    contentItem: Item {
-                        IconImage { smooth: false; x: PlayerStyle.px(root.compact ? 13 : 19); anchors.verticalCenter: parent.verticalCenter; width: PlayerStyle.px(24); height: width; sourceSize: Qt.size(width,height); source: "qrc:/redesign/icons/add.svg"; color: PlayerStyle.foreground }
-                        Label { visible: !root.compact; x: PlayerStyle.px(54); width: parent.width-x-PlayerStyle.px(8); anchors.verticalCenter: parent.verticalCenter; text: addItem.text }
-                    }
-                }
-                Repeater {
-                    model: root.compact || !root.libraryAvailable ? [] : LibraryState.pins
-                    delegate: Component { Action {
-                        required property var modelData
-                        text: modelData.title; width: parent.width
-                        onClicked: root.visitPin(modelData)
-                        onPressAndHold: LibraryState.togglePin(modelData.id, modelData.title, modelData.section)
-                    } }
-                }
-            }
-        }
+        compact: root.compact
+        section: root.section
+        pins: root.compact || !root.libraryAvailable ? [] : LibraryState.pins
+        onNavigateRequested: key => root.navigate(key)
+        onPinRequested: pin => root.visitPin(pin)
+        onAddRequested: openMenu.openFrom(rail.addItem)
     }
     ColumnLayout {
         id: content

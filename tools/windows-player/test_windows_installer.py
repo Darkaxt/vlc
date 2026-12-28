@@ -78,7 +78,7 @@ class RetiredScripts(unittest.TestCase):
         self.assertNotIn('Delete', script)
         for name in scripts.RETIRED:
             self.assertIn('StrCpy $1 "$INSTDIR\\' + name.replace('/', '\\') + '"', script)
-        self.assertEqual(script.count('Call RetireShippedFile'), len(scripts.RETIRED))
+        self.assertEqual(script.count('  Call RetireShippedFile\n  IfErrors install_failed\n'), len(scripts.RETIRED))
 
 
 if __name__ == '__main__':

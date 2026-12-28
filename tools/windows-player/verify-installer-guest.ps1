@@ -123,6 +123,15 @@ try {
     $changedRetired = Join-Path $installation $retired[-1]
     [IO.File]::AppendAllText($changedRetired, 'user change')
     $changedHash = (Get-FileHash -LiteralPath $changedRetired).Hash
+    # A retired file in use cannot be deleted: the upgrade must fail, not claim success.
+    $lockedRetired = Join-Path $installation $retired[0]
+    $lock = [IO.File]::Open($lockedRetired, 'Open', 'Read', 'Read')
+    try {
+        if ((Invoke-OwnedProcess $Installer @('/S', "/D=$installation") 'upgrade-with-locked-file') -eq 0) { throw 'Upgrade ignored a retired file it could not delete' }
+    } finally { $lock.Dispose() }
+    if (-not (Test-Path -LiteralPath $lockedRetired)) { throw 'The locked file disappeared' }
+    if ((Get-ProfileHashes) -ne $before) { throw 'Refused upgrade changed portable user data' }
+    $record.locked_retired_file_stops_upgrade = $true
     if ((Invoke-OwnedProcess $Installer @('/S', "/D=$installation") 'upgrade') -ne 0) { throw 'Upgrade failed' }
     Assert-Payload
     if ((Get-ProfileHashes) -ne $before) { throw 'Upgrade changed portable user data' }

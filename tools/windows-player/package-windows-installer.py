@@ -64,14 +64,17 @@ def removal_script(names):
 
 
 def retirement_script(copies):
-    """Compare each earlier shipped file with its embedded copy before removing it."""
+    """Compare each earlier shipped file with its embedded copy before removing it.
+
+    Runs before the payload is written, so a file in use stops the upgrade with nothing changed.
+    """
     lines = ['!macro RetireEarlierFiles', '  InitPluginsDir']
     for index, (name, source) in enumerate(copies):
         assert not PurePosixPath(name).is_absolute() and '..' not in PurePosixPath(name).parts
         lines += ['  File "/oname=$PLUGINSDIR\\retired-%d" "%s"' % (index, nsis_string(str(source))),
                   '  StrCpy $0 "$PLUGINSDIR\\retired-%d"' % index,
                   '  StrCpy $1 "$INSTDIR\\' + nsis_string(name.replace('/', '\\')) + '"',
-                  '  Call RetireShippedFile']
+                  '  Call RetireShippedFile', '  IfErrors install_failed']
     return '\n'.join([*lines, '!macroend', ''])
 
 

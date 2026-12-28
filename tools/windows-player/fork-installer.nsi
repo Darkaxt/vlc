@@ -46,13 +46,16 @@ Function .onVerifyInstDir
 FunctionEnd
 
 ; Delete an earlier release's file ($1) only when it still equals the copy that
-; release shipped ($0). A file the user changed stays.
+; release shipped ($0). A file the user changed stays. The error flag reports a
+; file that could not be compared or deleted, such as one still in use.
 Function RetireShippedFile
-  IfFileExists "$1" 0 retire_done
   ClearErrors
+  IfFileExists "$1" 0 retire_done
+  IfFileExists "$1\*.*" retire_done
   FileOpen $2 "$0" r
+  IfErrors retire_done
   FileOpen $3 "$1" r
-  IfErrors retire_close
+  IfErrors retire_unreadable
   retire_next:
     ClearErrors
     FileReadByte $2 $4
@@ -62,15 +65,21 @@ Function RetireShippedFile
     FileReadByte $3 $5
     IfErrors 0 +2
     StrCpy $5 "end"
-    StrCmp $4 $5 0 retire_close
+    StrCmp $4 $5 0 retire_changed
     StrCmp $4 "end" 0 retire_next
   FileClose $2
   FileClose $3
+  ClearErrors
   Delete "$1"
   Goto retire_done
-  retire_close:
+  retire_unreadable:
+  FileClose $2
+  SetErrors
+  Goto retire_done
+  retire_changed:
   FileClose $2
   FileClose $3
+  ClearErrors
   retire_done:
 FunctionEnd
 
