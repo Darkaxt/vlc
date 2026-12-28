@@ -15,6 +15,7 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--runtime',type=Path,required=True)
 p.add_argument('--scratch',type=Path,required=True)
 p.add_argument('--seven-zip',type=Path,required=True)
+p.add_argument('--expected-modules',type=int,required=True,help='Module count of the qualified build: the last release plus the modules this one adds')
 a=p.parse_args();source=a.runtime.resolve();root=a.scratch.resolve()
 assert root.is_relative_to(Path('D:/Temp')) and not root.exists()
 assert a.seven_zip.is_file() and (source/'vlc.exe').is_file()
@@ -25,8 +26,12 @@ receipt={'scope':'Exact stripped DLL bytes; native module checks, relocation,7-Z
 result=root/'result.json'
 def save():result.write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
 save()
-cache=generate(package);assert cache['plugin_count']==410
-assert len({row['file'] for row in cache['plugins']})==410
+built=len(json.loads((source/'VLC-PLUGIN-BUILDINFO.json').read_text(encoding='utf-8'))['plugins'])
+cache=generate(package);assert cache['plugin_count']==built
+assert len({row['file'] for row in cache['plugins']})==built
+# Upstream 1.1.21 added the DVD-Audio demuxer inside the existing dvdread plugin.
+index=(package/'plugins/plugins.dat').read_bytes();assert b'dvda\0' in index
+receipt['dvda_demux_indexed']=True
 for row in cache['plugins']:assert digest(source/row['file'])==row['sha256']
 receipt['cache']=cache
 def native(runtime,label,stale=False):
@@ -37,10 +42,12 @@ def native(runtime,label,stale=False):
     with (root/(label+'.stdout')).open('wb') as out,(root/(label+'.stderr')).open('wb') as err:
         process=subprocess.run(command,cwd=runtime,env=env,stdout=out,stderr=err,creationflags=subprocess.CREATE_NO_WINDOW)
     elapsed=time.perf_counter()-started;log=(root/(label+'.stderr')).read_text(encoding='utf-8',errors='replace')
-    assert process.returncode==0 and 'plug-ins loaded: 603 modules' in log
+    assert process.returncode==0
+    modules=int(re.search(r'plug-ins loaded: (\d+) modules',log).group(1))
+    assert modules==a.expected_modules,(label,modules)
     assert not any(text in log for text in ('cannot read','cannot load plug-in','could not load module'))
     assert ('stale plugins cache: modified' in log)==stale
-    row={'label':label,'seconds_including_core_teardown':elapsed,'exit_code':process.returncode,'module_count':603,'stale_module_rejected':stale}
+    row={'label':label,'seconds_including_core_teardown':elapsed,'exit_code':process.returncode,'module_count':modules,'stale_module_rejected':stale}
     receipt['checks'].append(row);save();print(json.dumps(row),flush=True)
 native(package,'generated')
 archive=root/'package.zip'

@@ -28,7 +28,7 @@ libspatialaudio_plugin.la: $(upstream_codec_libdir)/libmysofa.a $(upstream_codec
 # 1.1.21: libplacebo links the GPU renderers and OpenGL scalers; glslang its Vulkan one.
 upstream_placebo = $(upstream_codec_libdir)/libplacebo.a $(upstream_codec_recipe)
 libplacebo_utils.la libplacebo_plugin.la libplacebo_gl_plugin.la libglsampler_builtin_plugin.la libpl_scale_plugin.la: $(upstream_placebo)
-libplacebo_vk_plugin.la: $(upstream_placebo) $(upstream_codec_libdir)/libglslang.a
+libplacebo_vk_plugin.la: $(upstream_placebo) $(upstream_codec_libdir)/libglslang.a $(upstream_codec_libdir)/libglslang-default-resource-limits.a
 # Qt is built explicitly by build-player.sh. Build the flat module graph in
 # this make process: recursive "all" discards the extra -f makefile arguments.
 all-am: $(BUILT_SOURCES)

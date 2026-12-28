@@ -6,6 +6,7 @@
 #include "mpv_playback.hpp"
 #include "embedded_subtitles.hpp"
 #include "playlist/playlist_controller.hpp"
+#include "util/media_file_size.hpp"
 #include <vlc_aout.h>
 #include <vlc_configuration.h>
 #include <vlc_iso_lang.h>
@@ -21,6 +22,7 @@
 #include <QFileDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLocale>
 #include <QSaveFile>
 #include <QSet>
 #include <QStringConverter>
@@ -921,8 +923,21 @@ void PlayerMediaTools::restoreTracks()
     }
     m_restoringTracks = false;
 }
+void PlayerMediaTools::updateFileSize()
+{
+    const QUrl media = m_player->getUrl();
+    if (media == m_fileSizeMedia) return;
+    m_fileSizeMedia = media;
+    if (!m_fileSize.isEmpty()) { m_fileSize.clear(); emit fileSizeChanged(); }
+    requestMediaFileSize(m_intf, media.toEncoded(), this, [this, media](qint64 size) {
+        if (media != m_fileSizeMedia) return;
+        m_fileSize = QLocale().formattedDataSize(size);
+        emit fileSizeChanged();
+    });
+}
 void PlayerMediaTools::inputChanged()
 {
+    updateFileSize();
     // Track/source identity belongs to this media, not to one backend. Keep
     // it across a handover so returning to VLC can identify every retained
     // external track; cue results themselves are always invalidated below.

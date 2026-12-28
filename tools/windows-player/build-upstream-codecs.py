@@ -27,14 +27,15 @@ MULTI_CONSUMERS = {
         'libswresample.a': ['avcodec']},
     'librist': {'librist.a': ['rist', 'access_output_rist']},
     # 1.1.21: only the Vulkan renderer compiles shaders to SPIR-V.
-    'glslang': {'libglslang.a': ['placebo_vk']},
+    'glslang': {'libglslang.a': ['placebo_vk'], 'libglslang-default-resource-limits.a': ['placebo_vk']},
     'libplacebo': {'libplacebo.a': ['placebo', 'placebo_vk', 'placebo_gl', 'glsampler_builtin', 'pl_scale']},
 }
-# SDK archives an overlay merged or dropped (glslang 16 is one library): no
-# recorded consumer may still link a member of these old ones.
+# SDK archives an overlay merged or dropped: no recorded consumer may still link
+# a member of these old ones. glslang 16 merged its parser and SPIR-V parts into
+# libglslang.a; only the default resource limits libplacebo asks for stay separate.
 RETIRED_ARCHIVES = {
     'glslang': ['libSPIRV.a', 'libMachineIndependent.a', 'libGenericCodeGen.a', 'libOSDependent.a',
-        'libOGLCompiler.a', 'libSPVRemapper.a', 'libglslang-default-resource-limits.a'],
+        'libOGLCompiler.a', 'libSPVRemapper.a'],
 }
 # The pinned Jinja2 the MPV build also uses (modules/gui/qt/player/mpv/source.json).
 JINJA = ('/scratch/downloads/jinja2-3.1.6.tar.gz',
@@ -128,7 +129,10 @@ def finish_placebo_pkg_config(repo, prefix):
     line = re.search(r'^Libs: .*$', text, re.M).group(0)
     retired = {'-l' + name.removeprefix('lib').removesuffix('.a') for name in RETIRED_ARCHIVES['glslang']}
     tokens = [token for token in line.split() if token not in retired]
-    assert '-lplacebo' in tokens and '-lglslang' in tokens and '-lstdc++' in tokens, tokens
+    # libplacebo calls GetDefaultResources(), so its provider must follow it.
+    assert '-lstdc++' in tokens, tokens
+    for provider in ('-lglslang', '-lglslang-default-resource-limits'):
+        assert tokens.index('-lplacebo') < tokens.index(provider), tokens
     path.write_text(text.replace(line, ' '.join(tokens)))
     # configure.ac builds the Vulkan and OpenGL renderers only when these are set.
     for name in ('vulkan', 'vk_proc_addr', 'opengl', 'gl_proc_addr', 'glslang', 'dovi'):

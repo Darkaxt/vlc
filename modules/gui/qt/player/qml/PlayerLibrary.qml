@@ -61,6 +61,34 @@ FocusScope {
         return true
     }
     readonly property int itemCount: historyView && !MainCtx.historyEnabled ? 0 : (activeModel ? activeModel.count : 0) + (category === "folderMedia" && childFolderLoader.item ? childFolderLoader.item.folderCount : 0)
+    // Nothing to select here: the keyboard belongs on the action that helps, not on an empty grid.
+    readonly property bool emptyView: !libraryAvailable || (category !== "home" && ready && !indexing && itemCount === 0)
+    property Item emptyViewFocus: null
+    onEmptyViewChanged: {
+        if (emptyView) { if (items.activeFocus) Qt.callLater(leaveEmptyView) }
+        else if (emptyViewFocus) {
+            // Content arrived while the substitute still had focus: go back to the grid.
+            if (emptyViewFocus.activeFocus) Helpers.enforceFocus(items,items.lastFocusReason)
+            emptyViewFocus = null
+        }
+    }
+    function leaveEmptyView() {
+        if (!emptyView || !items.activeFocus) return
+        const target = keyboardTarget()
+        if (!target) return
+        emptyViewFocus = target
+        Helpers.enforceFocus(target,items.lastFocusReason)
+    }
+    // Where arrows and Enter lead when the grid is hidden or empty.
+    function keyboardTarget() {
+        if (!libraryAvailable) return openFileAction
+        if (category === "home") return homeLoader.item ? homeLoader.item.nextItemInFocusChain(true) : null
+        if (!items.visible) return childFolderLoader.item ? childFolderLoader.item.nextItemInFocusChain(true) : null
+        if (search.text) return !compact ? fullSearch : search.visible ? search : compactSearch
+        if (filter === "unwatched") return compact ? compactSort : fullSort
+        if (path.length) return backButton
+        return category === "playlists" ? newPlaylistAction : addItem
+    }
     readonly property bool gridMode: LibraryState.viewMode === "grid"
     signal expandRequested()
     signal closeRequested()
@@ -138,7 +166,7 @@ FocusScope {
     }
     function streamSelection(stream) {
         const urls = selectedRows.map(row => activeModel.getDataAt(row).mrl).filter(url => !!url && url.toString() !== "")
-        if (urls.length) DialogsProvider.streamingDialog(urls, stream)
+        if (urls.length) DialogsProvider.streamingDialog(urls, !stream) // the second argument asks for converting only
     }
     // Media URLs of the selection; playlists and folders resolve to contents.
     function selectionUrls(callback) {
@@ -228,6 +256,8 @@ FocusScope {
         elide: Text.ElideRight
     }
     component LibraryIcon: PlayerIconButton {
+        Keys.onReturnPressed: click()
+        Keys.onEnterPressed: click()
         implicitWidth: PlayerStyle.px(24)
         implicitHeight: PlayerStyle.px(24)
     }
@@ -240,6 +270,8 @@ FocusScope {
         implicitWidth: contentItem.implicitWidth + padding * 2
         hoverEnabled: true
         activeFocusOnTab: true
+        Keys.onReturnPressed: click()
+        Keys.onEnterPressed: click()
         Accessible.name: text
         Accessible.onPressAction: clicked()
         background: Rectangle {
@@ -258,6 +290,15 @@ FocusScope {
         implicitHeight: Math.min(menuColumn.implicitHeight + padding * 2,root.height-PlayerStyle.px(24))
         padding: PlayerStyle.px(8)
         focus: true
+        // Closing returns to the button that opened the menu, with its focus ring if it had one.
+        property Item invoker: null
+        property int invokerFocusReason: Qt.OtherFocusReason
+        function openFrom(button) {
+            invokerFocusReason = button.activeFocus ? button.focusReason : Qt.MouseFocusReason
+            invoker = button
+            open()
+        }
+        onClosed: if (invoker) { const button = invoker; invoker = null; Helpers.enforceFocus(button,invokerFocusReason) }
         function keepFocusVisible() {
             const item = menu.contentItem.Window.window ? menu.contentItem.Window.window.activeFocusItem : null
             if (!item) return
@@ -304,9 +345,19 @@ FocusScope {
         radius: compact ? 0 : PlayerStyle.px(6)
         color: PlayerStyle.dark ? "#1b1b1b" : "#d5d5d5"
         Flickable {
+            id: navigationViewport
             anchors.fill: parent
             contentHeight: navigationColumn.height
             clip: true
+            function keepFocusVisible() {
+                const item = navigationViewport.Window.window ? navigationViewport.Window.window.activeFocusItem : null
+                if (!item || item.parent !== navigationColumn) return
+                const top = navigationColumn.y+item.y
+                if (top < contentY) contentY = Math.max(0,top)
+                else if (top+item.height > contentY+height) contentY = Math.max(0,top+item.height-height)
+            }
+            onHeightChanged: keepFocusVisible()
+            Connections { target: navigationViewport.Window.window; function onActiveFocusItemChanged() { navigationViewport.keepFocusVisible() } }
             Column {
                 id: navigationColumn
                 y: PlayerStyle.px(root.compact ? 1 : 5)
@@ -352,7 +403,7 @@ FocusScope {
                     width: parent.width
                     implicitHeight: PlayerStyle.px(46)
                     AccessibleCompat.id: "libraryAddItem"
-                    onClicked: openMenu.open()
+                    onClicked: openMenu.openFrom(addItem)
                     contentItem: Item {
                         IconImage { smooth: false; x: PlayerStyle.px(root.compact ? 13 : 19); anchors.verticalCenter: parent.verticalCenter; width: PlayerStyle.px(24); height: width; sourceSize: Qt.size(width,height); source: "qrc:/redesign/icons/add.svg"; color: PlayerStyle.foreground }
                         Label { visible: !root.compact; x: PlayerStyle.px(54); width: parent.width-x-PlayerStyle.px(8); anchors.verticalCenter: parent.verticalCenter; text: addItem.text }
@@ -376,7 +427,7 @@ FocusScope {
         spacing: PlayerStyle.px(16)
         RowLayout {
             Layout.fillWidth: true; spacing: PlayerStyle.px(12)
-            LibraryIcon { glyph: "back"; description: qsTr("Back"); AccessibleCompat.id: "libraryBack"; onClicked: root.back() }
+            LibraryIcon { id: backButton; glyph: "back"; description: qsTr("Back"); AccessibleCompat.id: "libraryBack"; onClicked: root.back() }
             LibraryIcon { glyph: "forward"; description: qsTr("Forward"); enabled: root.forwardPath.length > 0; onClicked: root.forward() }
             Flickable {
                 id: breadcrumbViewport
@@ -419,8 +470,8 @@ FocusScope {
                 }
             }
             Label { visible: !root.compact; text: qsTr("%1 items").arg(root.itemCount); color: PlayerStyle.sectionForeground }
-            LibraryIcon { visible: !root.compact; glyph: "sort"; description: qsTr("Sort library"); enabled: root.libraryAvailable && !["music","home","network"].includes(root.category); onClicked: sortMenu.open() }
-            LibraryIcon { visible: !root.compact; glyph: root.gridMode ? "grid" : "list"; description: qsTr("Change library view"); enabled: LibraryState.writable; onClicked: viewMenu.open() }
+            LibraryIcon { id: fullSort; visible: !root.compact; glyph: "sort"; description: qsTr("Sort library"); enabled: root.libraryAvailable && !["music","home","network"].includes(root.category); onClicked: sortMenu.openFrom(fullSort) }
+            LibraryIcon { id: fullView; visible: !root.compact; glyph: root.gridMode ? "grid" : "list"; description: qsTr("Change library view"); enabled: LibraryState.writable; onClicked: viewMenu.openFrom(fullView) }
             T.TextField {
                 id: fullSearch
                 enabled: root.libraryAvailable
@@ -434,7 +485,7 @@ FocusScope {
                 onTextEdited: search.text = text
                 background: Rectangle { radius: PlayerStyle.px(6); color: PlayerStyle.dark ? "#171717" : "#dedede"; border.color: PlayerStyle.accent; border.width: fullSearch.activeFocus ? 1 : 0 }
             }
-            LibraryIcon { glyph: "more"; description: qsTr("Open media"); onClicked: openMenu.open() }
+            LibraryIcon { id: openMediaButton; glyph: "more"; description: qsTr("Open media"); onClicked: openMenu.openFrom(openMediaButton) }
             LibraryIcon { visible: root.compact; glyph: "expand-library"; description: qsTr("Expand media library"); AccessibleCompat.id: "expandLibrary"; onClicked: root.expandRequested() }
         }
         RowLayout {
@@ -442,9 +493,9 @@ FocusScope {
             Layout.topMargin: PlayerStyle.px(4)
             Layout.fillWidth: true; spacing: PlayerStyle.px(8)
             Label { text: qsTr("%1 items").arg(root.itemCount); color: PlayerStyle.sectionForeground; Layout.fillWidth: true }
-            LibraryIcon { glyph: "sort"; description: qsTr("Sort library"); AccessibleCompat.id: "librarySort"; enabled: root.libraryAvailable && !["music","home","network"].includes(root.category); onClicked: sortMenu.open() }
-            LibraryIcon { glyph: root.category === "home" ? "list" : root.gridMode ? "grid" : "list"; description: qsTr("Change library view"); AccessibleCompat.id: "libraryViewMode"; enabled: LibraryState.writable; onClicked: viewMenu.open() }
-            LibraryIcon { visible: root.compact; glyph: "search"; description: qsTr("Search library"); onClicked: { search.visible = !search.visible; if (search.visible) search.forceActiveFocus() } }
+            LibraryIcon { id: compactSort; glyph: "sort"; description: qsTr("Sort library"); AccessibleCompat.id: "librarySort"; enabled: root.libraryAvailable && !["music","home","network"].includes(root.category); onClicked: sortMenu.openFrom(compactSort) }
+            LibraryIcon { id: compactView; glyph: root.category === "home" ? "list" : root.gridMode ? "grid" : "list"; description: qsTr("Change library view"); AccessibleCompat.id: "libraryViewMode"; enabled: LibraryState.writable; onClicked: viewMenu.openFrom(compactView) }
+            LibraryIcon { id: compactSearch; visible: root.compact; glyph: "search"; description: qsTr("Search library"); onClicked: { search.visible = !search.visible; if (search.visible) search.forceActiveFocus() } }
         }
         T.TextField {
             id: search
@@ -580,7 +631,19 @@ FocusScope {
             cellHeight: PlayerStyle.px(cards ? (videoCards ? 257 : 288) : LibraryState.viewMode === "detail" ? 64 : 42)
             Accessible.name: qsTr("Library items"); AccessibleCompat.id: "libraryItems"
             currentIndex: -1
+            // How the user last worked here; decides whether a substitute shows its focus ring.
+            property int lastFocusReason: Qt.OtherFocusReason
+            onActiveFocusChanged: if (activeFocus && root.emptyView) Qt.callLater(root.leaveEmptyView)
             Keys.onPressed: event => {
+                if (!visible || count === 0) {
+                    if (![Qt.Key_Left,Qt.Key_Right,Qt.Key_Up,Qt.Key_Down,Qt.Key_Return,Qt.Key_Enter].includes(event.key)) return
+                    const target = root.keyboardTarget()
+                    if (!target) return
+                    lastFocusReason = Qt.TabFocusReason
+                    Helpers.enforceFocus(target,lastFocusReason); event.accepted = true
+                    return
+                }
+                lastFocusReason = Qt.TabFocusReason
                 const columns = Math.max(1,Math.floor(width/cellWidth))
                 const delta = event.key === Qt.Key_Right ? 1 : event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Down ? columns : event.key === Qt.Key_Up ? -columns : 0
                 if (delta) {
@@ -634,7 +697,10 @@ FocusScope {
                     id: mouse
                     anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: event => {
-                        root.choose(entry.index,event.modifiers); items.forceActiveFocus()
+                        // A right click inside the selection opens the menu for all of it.
+                        if (event.button === Qt.RightButton && entry.selected) root.currentRow = entry.index
+                        else root.choose(entry.index,event.modifiers)
+                        items.forceActiveFocus(Qt.MouseFocusReason); items.lastFocusReason = Qt.MouseFocusReason
                         if (event.button === Qt.RightButton) {
                             const point = mapToItem(root,event.x,event.y)
                             itemMenu.x = Math.max(PlayerStyle.px(8),Math.min(point.x,root.width-itemMenu.width-PlayerStyle.px(8)))
@@ -674,10 +740,10 @@ FocusScope {
                 spacing: PlayerStyle.px(20)
                 Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: qsTr("The media library is disabled."); AccessibleCompat.id: "libraryDisabledMessage" }
                 Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: qsTr("Open media to play without indexing.") }
-                Action { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Open file…"); onClicked: DialogsProvider.simpleOpenDialog() }
+                Action { id: openFileAction; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Open file…"); onClicked: DialogsProvider.simpleOpenDialog() }
             }
         }
-        Action { visible: root.category === "playlists"; enabled: root.libraryAvailable; text: qsTr("New playlist"); AccessibleCompat.id: "libraryNewPlaylist"; onClicked: newPlaylist.open() }
+        Action { id: newPlaylistAction; visible: root.category === "playlists"; enabled: root.libraryAvailable; text: qsTr("New playlist"); AccessibleCompat.id: "libraryNewPlaylist"; onClicked: newPlaylist.open() }
         Action { visible: root.category === "recent"; enabled: root.libraryAvailable; text: qsTr("Clear history"); onClicked: root.activeModel.clearHistory() }
     }
     MLDragItem {

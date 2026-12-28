@@ -62,7 +62,11 @@ T.Pane {
         PlayerIconButton{visible:header.libraryContext;implicitWidth:PlayerStyle.px(36);implicitHeight:PlayerStyle.px(24);glyph:"fullscreen";description:Player.fullscreen?qsTr("Leave fullscreen"):qsTr("Fullscreen");onClicked:Player.toggleFullscreen()}
         PlayerIconButton{visible:header.showCSD;implicitWidth:PlayerStyle.px(36);implicitHeight:PlayerStyle.px(24);glyph:"close";description:qsTr("Close");onClicked:MainCtx.intfMainWindow.close()}
     }
+    property Item menuInvoker:null
+    property int menuFocusReason:Qt.OtherFocusReason
     function showMainMenu(invoker) {
+        menuFocusReason=invoker.activeFocus?(invoker.focusReason??Qt.OtherFocusReason):Qt.MouseFocusReason
+        menuInvoker=invoker
         const point=invoker.mapToItem(mainMenu.parent,0,invoker.height)
         mainMenu.x=Math.max(PlayerStyle.px(8),Math.min(point.x+invoker.width/2-PlayerStyle.px(32),mainMenu.parent.width-mainMenu.width-PlayerStyle.px(8)))
         mainMenu.y=header.mapToItem(mainMenu.parent,0,header.height).y+PlayerStyle.px(4)
@@ -169,6 +173,7 @@ T.Pane {
         parent: header.parent
         objectName: "redesignMainMenu"
         readonly property bool shown: visible
+        onClosed: if (header.menuInvoker) Helpers.enforceFocus(header.menuInvoker,header.menuFocusReason)
         MenuRow { text: qsTr("Open File(s)"); glyph: "file"; shortcutText: MainCtx.interfaceShortcutLabel("Ctrl+O"); onTriggered: DialogsProvider.simpleOpenDialog() }
         MenuRow { text: qsTr("Open Folder"); glyph: "folder"; shortcutText: MainCtx.interfaceShortcutLabel("Ctrl+F"); onTriggered: DialogsProvider.PLOpenDir() }
         MenuRow { text: qsTr("Open Network Stream"); glyph: "network"; shortcutText: MainCtx.interfaceShortcutLabel("Ctrl+N"); onTriggered: DialogsProvider.openNetDialog() }

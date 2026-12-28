@@ -4,6 +4,8 @@ param(
     [Parameter(Mandatory=$true)][string]$Fixture,
     [Parameter(Mandatory=$true)][string]$ExpectedSourceCommit,
     [Parameter(Mandatory=$true)][string]$Version,
+    # Folder with the earlier releases' copies of the retired files (lua\playlist\...).
+    [Parameter(Mandatory=$true)][string]$RetiredFiles,
     [switch]$LifecycleOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -110,9 +112,26 @@ try {
     [IO.File]::WriteAllText((Join-Path $installation 'keep-user.txt'), 'owned extra user file')
     [IO.File]::WriteAllText((Join-Path $installation 'plugins\keep-user-plugin.txt'), 'owned extra user plugin')
     $before = Get-ProfileHashes
+    # Fresh installations never contain a retired file. An upgrade removes the
+    # copy an earlier release shipped and keeps one the user changed.
+    $retired = @(Get-ChildItem -LiteralPath $RetiredFiles -File -Recurse | ForEach-Object { $_.FullName.Substring($RetiredFiles.TrimEnd('\').Length + 1) })
+    if ($retired.Count -lt 2) { throw 'Retired file copies are missing' }
+    foreach ($name in $retired) {
+        if (Test-Path -LiteralPath (Join-Path $installation $name)) { throw "Fresh install contains a retired file: $name" }
+        Copy-Item -LiteralPath (Join-Path $RetiredFiles $name) -Destination (Join-Path $installation $name)
+    }
+    $changedRetired = Join-Path $installation $retired[-1]
+    [IO.File]::AppendAllText($changedRetired, 'user change')
+    $changedHash = (Get-FileHash -LiteralPath $changedRetired).Hash
     if ((Invoke-OwnedProcess $Installer @('/S', "/D=$installation") 'upgrade') -ne 0) { throw 'Upgrade failed' }
     Assert-Payload
     if ((Get-ProfileHashes) -ne $before) { throw 'Upgrade changed portable user data' }
+    foreach ($name in $retired | Select-Object -SkipLast 1) {
+        if (Test-Path -LiteralPath (Join-Path $installation $name)) { throw "Upgrade kept a retired file: $name" }
+    }
+    if ((Get-FileHash -LiteralPath $changedRetired).Hash -ne $changedHash) { throw 'Upgrade touched a changed file' }
+    $record.retired_files_removed = $true
+    $record.changed_retired_file_preserved = $true
     $newer = Join-Path $work 'newer installation with spaces'
     if ((Invoke-OwnedProcess $Installer @('/S', "/D=$newer") 'second-installation') -ne 0) { throw 'Second installation failed' }
     Assert-Payload $newer

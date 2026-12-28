@@ -63,11 +63,25 @@ def removal_script(names):
     return '\n'.join([*lines, '!macroend', ''])
 
 
+def retirement_script(copies):
+    """Compare each earlier shipped file with its embedded copy before removing it."""
+    lines = ['!macro RetireEarlierFiles', '  InitPluginsDir']
+    for index, (name, source) in enumerate(copies):
+        assert not PurePosixPath(name).is_absolute() and '..' not in PurePosixPath(name).parts
+        lines += ['  File "/oname=$PLUGINSDIR\\retired-%d" "%s"' % (index, nsis_string(str(source))),
+                  '  StrCpy $0 "$PLUGINSDIR\\retired-%d"' % index,
+                  '  StrCpy $1 "$INSTDIR\\' + nsis_string(name.replace('/', '\\')) + '"',
+                  '  Call RetireShippedFile']
+    return '\n'.join([*lines, '!macroend', ''])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--payload', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--work', type=Path, required=True)
+    parser.add_argument('--retired-root', type=Path, default=Path('/scratch/runtime'),
+        help='Baseline runtime holding the exact earlier copies of retired files')
     parser.add_argument('--source-commit', required=True)
     parser.add_argument('--version', required=True)
     args = parser.parse_args()
@@ -81,9 +95,11 @@ def main():
     payload = args.payload.resolve(strict=True)
     assert not args.work.exists() and not args.output.exists()
     names = verify_payload(payload, args.source_commit, args.version)
+    from runtime_scripts import RETIRED, retired_copies
+    assert not names & set(RETIRED), sorted(names & set(RETIRED))
     args.work.mkdir(parents=True)
     remove = args.work / 'remove-shipped-files.nsh'
-    remove.write_text(removal_script(names), encoding='utf-8')
+    remove.write_text(removal_script(names) + retirement_script(retired_copies(args.retired_root)), encoding='utf-8')
     script = Path(__file__).with_name('fork-installer.nsi')
     notice = Path('/usr/share/doc/nsis/copyright')
     assert notice.is_file()
@@ -103,6 +119,7 @@ def main():
         'packager_commit': producer['packager_commit'], 'packager_sources': producer['files'],
         'version': args.version, 'payload_manifest_sha256': digest(payload / 'FILE-MANIFEST.json'),
         'template_sha256': digest(script), 'removal_list_sha256': digest(remove),
+        'retired_files': RETIRED,
         'nsis_version': subprocess.check_output(['makensis', '-VERSION'], text=True).strip(),
         'runtime_notice_sha256': digest(notice), 'command': command,
         'artifact': str(args.output), 'sha256': digest(args.output), 'bytes': args.output.stat().st_size,

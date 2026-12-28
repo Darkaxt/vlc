@@ -31,7 +31,9 @@ def main():
         args.runtime.mkdir(parents=True)
         for path in baseline.rglob('*'):
             relative = path.relative_to(baseline)
-            if relative.parts[0] in ('plugins', 'portable') or path.suffix.lower() in ('.exe', '.dll', '.pdb', '.debug'):
+            # build-player.sh installs the complete Lua cohort from this source; the
+            # baseline's copy still has scripts that upstream fixed or removed since.
+            if relative.parts[0] in ('plugins', 'portable', 'lua') or path.suffix.lower() in ('.exe', '.dll', '.pdb', '.debug'):
                 continue
             if path.name in ('MPV-BUILDINFO.json', 'RELEASE-SYMBOLS.json', 'VLC-PLUGIN-BUILDINFO.json'):
                 continue

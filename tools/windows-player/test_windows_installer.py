@@ -4,12 +4,15 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import sys
 import unittest
 import uuid
 
 spec = importlib.util.spec_from_file_location('installer', Path(__file__).with_name('package-windows-installer.py'))
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
+sys.path.insert(0, str(Path(__file__).parent))
+import runtime_scripts as scripts
 
 
 class InstallerContract(unittest.TestCase):
@@ -59,6 +62,23 @@ class InstallerContract(unittest.TestCase):
         self.assertLess(script.index('RMDir "$INSTDIR\\locale\\el"'), script.index('RMDir "$INSTDIR\\locale"'))
         with self.assertRaises(AssertionError):
             installer.nsis_string('name\nDelete *')
+
+
+class RetiredScripts(unittest.TestCase):
+    def setUp(self):
+        self.makefile = (Path(__file__).resolve().parents[2] / 'share/Makefile.am').read_text(encoding='utf-8')
+
+    def test_source_declares_the_shipped_scripts_without_retired_ones(self):
+        names = scripts.expected_scripts(self.makefile)
+        self.assertTrue({'extensions/VLSub.luac', 'http/custom.lua', 'http/js/common.js', 'playlist/pinkbike.luac'} <= names)
+        self.assertFalse(names & {name.removeprefix('lua/') for name in scripts.RETIRED})
+
+    def test_every_retired_file_is_compared_before_removal(self):
+        script = installer.retirement_script([(name, Path('/baseline') / name) for name in scripts.RETIRED])
+        self.assertNotIn('Delete', script)
+        for name in scripts.RETIRED:
+            self.assertIn('StrCpy $1 "$INSTDIR\\' + name.replace('/', '\\') + '"', script)
+        self.assertEqual(script.count('Call RetireShippedFile'), len(scripts.RETIRED))
 
 
 if __name__ == '__main__':

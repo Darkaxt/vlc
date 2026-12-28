@@ -27,6 +27,7 @@
 
 #include "mediainfo.hpp"
 #include "player/player_controller.hpp"
+#include "util/media_file_size.hpp"
 
 #include <vlc_url.h>
 
@@ -36,10 +37,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QCoreApplication>
-#include <QFileInfo>
 #include <QLocale>
-#include <QPointer>
-#include <QThreadPool>
 
 /* This Dialog has two main modes:
     - General Mode that shows the current Played item, and the stats
@@ -214,8 +212,7 @@ void MediaInfoDialog::updateURI( const QString& uri )
 
     /* If URI points to a local file, show the path instead of the URI */
     char *path = vlc_uri2path( qtu( uri ) );
-    const bool local = path != NULL;
-    if( local )
+    if( path != NULL )
     {
         location = qfu( path );
         free( path );
@@ -228,18 +225,10 @@ void MediaInfoDialog::updateURI( const QString& uri )
 
     uriLine->setText( location );
     sizeLabel->clear();
-    if( !local )
-        return; // unknown, e.g. streams
 
-    /* A file on an unreachable share can take seconds to answer */
-    QThreadPool::globalInstance()->start( [self = QPointer<MediaInfoDialog>( this ), location]()
+    requestMediaFileSize( p_intf, uri.toUtf8(), this, [this, location]( qint64 size )
     {
-        const QFileInfo file( location );
-        const qint64 size = file.isFile() ? file.size() : 0;
-        QMetaObject::invokeMethod( qApp, [self, location, size]()
-        {
-            if( self && size > 0 && self->uriLine->text() == location )
-                self->sizeLabel->setText( qtr( "File Size:" ) + " " + QLocale().formattedDataSize( size ) );
-        }, Qt::QueuedConnection );
+        if( uriLine->text() == location )
+            sizeLabel->setText( qtr( "File Size:" ) + " " + QLocale().formattedDataSize( size ) );
     } );
 }

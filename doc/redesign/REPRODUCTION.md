@@ -4,12 +4,24 @@
 
 `build-upstream-codecs.py` builds glslang and then libplacebo into the codec overlay prefix.
 `prepare-upstream-sources.py --components fast_float glad glslang libplacebo` fetches the inputs.
-- glslang 16 is a single `libglslang.a`; the SDK's older libSPIRV, libOSDependent, libOGLCompiler
-  and similar archives must not be linked any more (`RETIRED_ARCHIVES`, checked in the link maps).
+- glslang 16 merged its parser and SPIR-V parts into `libglslang.a`; the SDK's older libSPIRV,
+  libOSDependent, libOGLCompiler and similar archives must not be linked any more
+  (`RETIRED_ARCHIVES`, checked in the link maps). `libglslang-default-resource-limits.a` is still
+  separate: libplacebo calls its `GetDefaultResources()`, so placebo_vk links the overlay's copy.
 - glad and Jinja2 are build-time generators in `placebo-host-python`; fast_float is headers only.
 - `configure.ac` adds the Vulkan and OpenGL renderers only when `libplacebo.pc` reports
   `pl_has_vulkan=1` and `pl_has_opengl=1`; the build asserts both.
 - The MPV runtime keeps its own separate libplacebo and shaderc.
+
+## Lua scripts and retired files (1.1.21)
+
+`build-player.sh` installs the complete Lua cohort through upstream's own `share/Makefile` rules and
+`runtime_scripts.py` compares it with `share/Makefile.am`; `package-release.py` checks it again.
+Releases up to 1.1.20 copied every script except VLSub from the first SDK build, so script fixes and
+removals did not arrive. When upstream removes a script that a release shipped, nothing is needed for
+new packages; add its shipped SHA-256 to `RETIRED` so the installer also removes the untouched copy
+on an upgrade. `verify-packaged-plugin-cache.py --expected-modules` takes the last release's module
+count plus the modules the new one adds (1.1.20 loaded 604).
 
 ## Weekly1.1.19 continuation (14 December)
 

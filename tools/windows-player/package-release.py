@@ -16,6 +16,7 @@ import subprocess
 import zipfile
 from release_symbols import verify_runtime, digest as symbol_digest
 from package_plugin_cache import archive_info, generate as generate_plugin_cache
+from runtime_scripts import expected_scripts
 
 
 def sha256(path):
@@ -198,6 +199,10 @@ def main():
         # Discard build-tree metadata. Generate a relocatable index below from
         # these exact stripped DLLs and the timestamps represented in the ZIP.
         shutil.copytree(runtime / folder, package / folder, ignore=shutil.ignore_patterns('plugins.dat'))
+    makefile = subprocess.check_output(['git', '-C', str(repo), 'show',
+        args.source_commit + ':share/Makefile.am']).decode('utf-8')
+    assert {path.relative_to(package / 'lua').as_posix() for path in (package / 'lua').rglob('*')
+            if path.is_file()} == expected_scripts(makefile), 'Lua scripts differ from the source revision'
     (package / 'portable').mkdir()
     plugin_cache = generate_plugin_cache(package)
     assert not any((package / 'portable').iterdir()), 'Cache generation must not seed user profile/log data'

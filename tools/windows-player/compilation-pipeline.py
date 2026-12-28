@@ -156,7 +156,7 @@ def main():
         'stage-built-mpv-runtime.py', 'inventory-dependency-notices.py', 'install-ffmpeg-files.py',
         'initialize-player-build.sh', 'configure-player.py', 'release_profile.py', 'release-profile-objects.mk', 'check-mpv-plugin-abi.py', 'release_symbols.py',
         'build-upstream-medialibrary.py', 'prepare-upstream-runtime.py', 'configure-upstream-player.sh',
-        'stage-full-plugins.py', 'verify-retained-plugin-cohort.py', 'full-plugin-stage.mk', 'build-upstream-codecs.py',
+        'stage-full-plugins.py', 'verify-retained-plugin-cohort.py', 'full-plugin-stage.mk', 'runtime_scripts.py', 'build-upstream-codecs.py',
         'prepare-upstream-codec-notices.py', 'verify-upstream-codec-links.py', 'upstream-codec-links.mk')
     identity = {str(path.relative_to(args.source)): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in [*(tools / name for name in recipes),

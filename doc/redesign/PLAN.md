@@ -12,13 +12,23 @@ runtime-provenance contract preserved.
 - VLC's own renderers: Windows binds libplacebo 7.387.0 (with fast_float 8.2.2 and the glad 2.0.8
   generator) and glslang 16.7.0 as source-built overlays. Link maps prove libplacebo in the
   placebo, placebo_vk, placebo_gl, glsampler_builtin and pl_scale plugins, and glslang in
-  placebo_vk, the only plugin that compiles SPIR-V. OpenGL and Vulkan stay enabled.
+  placebo_vk (with its separate default-resource-limits library), the only plugin that compiles
+  SPIR-V. OpenGL and Vulkan stay enabled.
 - libplacebo 7.387 expects Dolby Vision pivots divided by 2^depth; `vlc_placebo_DoviMetadata`
   follows it on every platform (Linux already linked 7.387 with the old scale).
 - macOS: the prebuilt contrib pin moves to `e9e73be4`, the last contrib change of `3f240660`.
 - The file size upstream shows in the video grid's information panel is also shown by the media
   information dialog, which the library's "Properties & metadata" and the player's "Properties"
-  open.
+  open, and by the player settings' inline Media Information. A size only the media library knows
+  is shown too.
+- The redesign has its own controls, so upstream's keyboard changes are made there as well: closing
+  a control-bar, title-bar or library menu returns the opening focus reason; Speed focuses its
+  slider; Shift switches snapping during a drag; an empty library view hands arrows and Enter to
+  the action that helps, without taking focus from the search field.
+- Library: Stream opens streaming and Convert / Save opens converting; a right click inside a
+  selection keeps it.
+- The Windows package takes every Lua script from this source. Upgrades remove the untouched
+  `mpora.luac` and `zapiks.luac` of earlier releases and keep changed files.
 - Upstream's held-back clock series stays held back; the clock rate is measured again.
 - Upstream's Explorer COM verbs are compiled in but not registered: `fork-installer.nsi`
   registers no file associations. Its NSIS/MSI changes do not apply to that installer.

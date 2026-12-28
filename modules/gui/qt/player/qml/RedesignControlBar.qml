@@ -12,6 +12,9 @@ T.Pane {
     id:bar
     property Item popupParent:parent
     property Item lastInvoker:null
+    // How the invoker was focused when its popup opened: closing restores the same
+    // reason, so a keyboard user gets the focus ring back (upstream cf15689f7b5).
+    property int lastFocusReason:Qt.OtherFocusReason
     property bool queueVisible:false
     readonly property var checkedControls:({audio:audio.visible,subtitles:subtitles.visible,tools:settings.visible,queue:queueVisible,more:playbackMenu.shown})
     readonly property bool compact:width<PlayerStyle.px(760)
@@ -25,14 +28,16 @@ T.Pane {
     implicitHeight:PlayerStyle.px(54);padding:0;hoverEnabled:true;enabled:visible
     Accessible.name:qsTr("Player controls");AccessibleCompat.id:"playerControlBar"
     background:Rectangle{objectName:"playerVideoBackdrop";readonly property real backgroundBlurRadius:PlayerStyle.px(PlayerStyle.backgroundBlurRadius);color:PlayerStyle.chrome}
-    function restoreFocus(){if(lastInvoker)lastInvoker.forceActiveFocus(Qt.PopupFocusReason)}
+    function restoreFocus(){if(lastInvoker)Helpers.enforceFocus(lastInvoker,lastFocusReason)}
     function activate(key,invoker){
+        // A second click on Tools only closes its popup: keep the opening reason.
+        if(!(key==="tools"&&settings.visible))lastFocusReason=invoker.activeFocus?(invoker.focusReason??Qt.OtherFocusReason):Qt.MouseFocusReason
         lastInvoker=invoker
         switch(key){
         case "audio":settings.close();subtitles.close();audio.open();break
         case "subtitles":settings.close();audio.close();subtitles.open();break
         case "tools":audio.close();subtitles.close();if(settings.visible)settings.close();else settings.showPage(0);break
-        case "speed":settings.showPage(0);break
+        case "speed":settings.showSpeed(lastFocusReason);break
         case "zoom":settings.showPage(1);break
         case "more":settings.close();playbackMenu.popup(invoker.mapToGlobal(0,invoker.height));break
         case "queue":settings.close();bar.toggleQueue();break

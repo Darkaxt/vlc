@@ -27,6 +27,7 @@ class PlayerMediaTools : public QObject
     Q_PROPERTY(bool waveformVisible READ waveformVisible WRITE setWaveformVisible NOTIFY changed FINAL)
     Q_PROPERTY(bool statisticsVisible READ statisticsVisible WRITE setStatisticsVisible NOTIFY changed FINAL)
     Q_PROPERTY(QString statisticsText READ statisticsText NOTIFY statisticsChanged FINAL)
+    Q_PROPERTY(QString fileSize READ fileSize NOTIFY fileSizeChanged FINAL)
     Q_PROPERTY(int sleepMinutes READ sleepMinutes NOTIFY changed FINAL)
     Q_PROPERTY(QString sleepStatus READ sleepStatus NOTIFY changed FINAL)
 public:
@@ -47,6 +48,8 @@ public:
     bool statisticsVisible() const { return m_statisticsVisible; }
     QString statisticsText() const { return m_statisticsText; }
     void setStatisticsVisible(bool);
+    // Size of the playing media's file, as text; empty while unknown.
+    QString fileSize() const { return m_fileSize; }
     int sleepMinutes() const { return m_sleepMinutes; }
     QString sleepStatus() const { return m_sleepStatus; }
     void setTimelineVisible(bool);
@@ -94,6 +97,7 @@ signals:
     void cuesChanged();
     void analysisTogglesChanged();
     void statisticsChanged();
+    void fileSizeChanged();
 private:
     void inputChanged();
     void restoreTracks();
@@ -127,6 +131,9 @@ private:
     bool m_restoringTracks = false, m_statisticsVisible = false;
     bool m_manualAudioChoice = false, m_manualSubtitleChoice = false, m_preferAssociation = false;
     QString m_statisticsText;
+    void updateFileSize();
+    QUrl m_fileSizeMedia;
+    QString m_fileSize;
     void updateStatistics(const input_stats_t &stats);
     QString m_preferredAudio, m_preferredSubtitle;
     int m_preferredAudioIndex = -1, m_preferredSubtitleIndex = -1;

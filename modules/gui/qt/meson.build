@@ -521,6 +521,7 @@ qt_plugin_sources = files(
     'util/vlchotkeyconverter.cpp',
     'util/vlchotkeyconverter.hpp',
     'util/shared_input_item.hpp',
+    'util/media_file_size.hpp',
     'util/fast_gaussian_blur_template.h',
     'util/effects_image_provider.cpp',
     'util/effects_image_provider.hpp',

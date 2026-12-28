@@ -45,10 +45,40 @@ Function .onVerifyInstDir
   Call CheckDestination
 FunctionEnd
 
+; Delete an earlier release's file ($1) only when it still equals the copy that
+; release shipped ($0). A file the user changed stays.
+Function RetireShippedFile
+  IfFileExists "$1" 0 retire_done
+  ClearErrors
+  FileOpen $2 "$0" r
+  FileOpen $3 "$1" r
+  IfErrors retire_close
+  retire_next:
+    ClearErrors
+    FileReadByte $2 $4
+    IfErrors 0 +2
+    StrCpy $4 "end"
+    ClearErrors
+    FileReadByte $3 $5
+    IfErrors 0 +2
+    StrCpy $5 "end"
+    StrCmp $4 $5 0 retire_close
+    StrCmp $4 "end" 0 retire_next
+  FileClose $2
+  FileClose $3
+  Delete "$1"
+  Goto retire_done
+  retire_close:
+  FileClose $2
+  FileClose $3
+  retire_done:
+FunctionEnd
+
 Section "Modern VLC Fork"
   Call CheckDestination
   SetShellVarContext current
   SetOutPath "$INSTDIR"
+  !insertmacro RetireEarlierFiles
   ClearErrors
   File /r "${PAYLOAD}/*"
   File /oname=NSIS-LICENSE.txt "${NSIS_NOTICE}"

@@ -186,6 +186,17 @@ if test "$plugin_scope" = current; then
     python3 "$source_root/tools/windows-player/stage-full-plugins.py" \
         --source "$source_root" --build "$build_root" --runtime "$runtime" --retain-non-qt
 fi
+if test "$plugin_scope" != mpv; then
+# Every script comes from this source, through upstream's own install rules (as
+# extras/package/win32/package.mak does), so a script it removed is gone here too.
+script_stage="$build_root/share/player-scripts"
+rm -rf "$script_stage"
+make -C "$build_root/share" -j1 install-nobase_pkglibexecSCRIPTS install-nobase_dist_pkgdataDATA \
+    DESTDIR= "pkglibexecdir=$script_stage" "pkgdatadir=$script_stage"
+python3 "$source_root/tools/windows-player/runtime_scripts.py" \
+    --source "$source_root" --staged "$script_stage/lua" --runtime "$runtime"
+rm -rf "$script_stage"
+fi
 if test "$plugin_scope" != current; then
 make -C "$build_root/modules" -j1 -f Makefile -f "$source_root/tools/windows-player/release-profile-objects.mk" libhotkeys_plugin.la
 mkdir -p "$runtime/plugins/control"
@@ -195,15 +206,13 @@ x86_64-w64-mingw32-strip --strip-debug \
 fi
 if test "$plugin_scope" = maintained || test "$plugin_scope" = full; then
 make -C "$build_root/modules" -j1 -f Makefile -f "$source_root/tools/windows-player/release-profile-objects.mk" libfreetype_plugin.la libequalizer_plugin.la libmedialibrary_plugin.la libstream_out_transcode_plugin.la libwasapi_plugin.la libskins2_plugin.la
-make -C "$build_root/share" -j1 lua/extensions/VLSub.luac skins2/default.vlt
+make -C "$build_root/share" -j1 skins2/default.vlt
 # Compile against the existing template without updating tracked translator
 # sources. GNU gettext still performs its build-only --for-msgfmt merge.
 make -C "$build_root/po" -j1 PO_DEPENDS_ON_POT=no install-data "localedir=$runtime/locale"
 test -f "$runtime/locale/el/LC_MESSAGES/vlc.mo"
 mkdir -p "$runtime/plugins/gui" "$runtime/plugins/services_discovery" "$runtime/plugins/text_renderer" "$runtime/plugins/audio_filter" "$runtime/plugins/misc" "$runtime/plugins/stream_out"
-mkdir -p "$runtime/lua/extensions"
 mkdir -p "$runtime/plugins/audio_output" "$runtime/skins"
-cp "$build_root/share/lua/extensions/VLSub.luac" "$runtime/lua/extensions/VLSub.luac"
 cp "$build_root/share/skins2/default.vlt" "$runtime/skins/default.vlt"
 x86_64-w64-mingw32-strip --strip-debug \
     -o "$runtime/plugins/audio_output/libwasapi_plugin.dll" \
