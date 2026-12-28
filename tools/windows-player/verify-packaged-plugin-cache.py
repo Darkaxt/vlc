@@ -38,11 +38,13 @@ receipt['cache']=cache
 def native(runtime,label,stale=False):
     env=dict(os.environ,TEMP=str(root),TMP=str(root),VLC_USERDATA_PATH=str(runtime/'portable'),VLC_CONFIG_PATH=str(runtime/'portable'))
     env.pop('VLC_PLUGIN_PATH',None)
-    command=[str(runtime/'vlc.exe'),'--ignore-config','--intf=dummy','--no-one-instance','--no-media-library','--no-metadata-network-access','--verbose=2','--play-and-exit','vlc://quit']
+    # The Windows player writes nothing to a redirected stderr; its log file has the module lines.
+    logfile=root/(label+'.log')
+    command=[str(runtime/'vlc.exe'),'--ignore-config','--intf=dummy','--no-one-instance','--no-media-library','--no-metadata-network-access','--verbose=2','--file-logging','--logfile='+str(logfile),'--play-and-exit','vlc://quit']
     started=time.perf_counter()
     with (root/(label+'.stdout')).open('wb') as out,(root/(label+'.stderr')).open('wb') as err:
         process=subprocess.run(command,cwd=runtime,env=env,stdout=out,stderr=err,creationflags=subprocess.CREATE_NO_WINDOW)
-    elapsed=time.perf_counter()-started;log=(root/(label+'.stderr')).read_text(encoding='utf-8',errors='replace')
+    elapsed=time.perf_counter()-started;log=logfile.read_text(encoding='utf-8',errors='replace')
     assert process.returncode==0
     modules=int(re.search(r'plug-ins loaded: (\d+) modules',log).group(1))
     assert modules==a.expected_modules,(label,modules)
