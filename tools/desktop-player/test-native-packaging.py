@@ -237,6 +237,34 @@ class NativePackagingTest(unittest.TestCase):
             transport.retrieve(url, target)
             direct.assert_called_once_with(url, target)
 
+    def test_ci_release_retry_replaces_a_partial_transfer_left_by_a_failed_job(self):
+        spec = importlib.util.spec_from_file_location('native_sources', HERE / 'collect-native-sources.py')
+        sources = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sources)
+        root = Path(sys.argv_scratch) / ('stale-transfer-' + uuid.uuid4().hex)
+        root.mkdir(parents=True)
+        body = b'the pinned archive'
+        served = [b'<html>not the archive</html>', body]
+        record = {'id': 'zlib', 'sha512': hashlib.sha512(body).hexdigest(),
+                  'url': 'https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz'}
+        archive = root / (record['sha512'][:16] + '-zlib-1.3.2.tar.gz')
+        partial = archive.with_name(archive.name + '.download')
+        partial.write_bytes(b'left by the failed job')
+        def gh(command, check):
+            # gh release download --output fails when the file exists.
+            with Path(command[command.index('--output') + 1]).open('xb') as stream:
+                stream.write(served.pop(0))
+        transport = sys.modules[sources.retrieve.__module__]
+        with patch.dict(transport.os.environ, {'GITHUB_ACTIONS':'true', 'GH_TOKEN':'test-token'}), \
+                patch.object(transport.subprocess, 'run', side_effect=gh):
+            with self.assertRaisesRegex(RuntimeError, r'checksum differs: zlib \(28 bytes, starting'):
+                sources.fetch_source(dict(record), root)
+            self.assertFalse(partial.exists())
+            self.assertFalse(archive.exists())
+            self.assertEqual(sources.fetch_source(dict(record), root), archive)
+        self.assertEqual(archive.read_bytes(), body)
+        self.assertFalse(partial.exists())
+
     def test_ci_upstream_sources_retry_the_same_url_only_after_transient_failures(self):
         import source_transport as transport
         target = Path('/owned/exact.download')

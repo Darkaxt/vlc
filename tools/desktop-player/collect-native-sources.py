@@ -199,8 +199,10 @@ def fetch_source(record, directory, source=None):
             if digest(temporary) != expected:
                 with temporary.open('rb') as stream:
                     start = stream.read(120)
+                size = temporary.stat().st_size
+                temporary.unlink()
                 raise RuntimeError('Downloaded source checksum differs: %s (%d bytes, starting %r)'
-                                   % (record['id'], temporary.stat().st_size, start))
+                                   % (record['id'], size, start))
             temporary.replace(archive)
         if digest(archive) != expected:
             raise RuntimeError('Retained source checksum differs: ' + record['id'])

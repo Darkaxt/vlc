@@ -10,6 +10,10 @@ import urllib.request
 
 
 def retrieve(url, destination, source=None):
+    # A failed job's cache can bring back its partial transfer, and gh refuses
+    # to write over an existing file. The destination is never an accepted
+    # archive: callers rename it only after their own check.
+    Path(destination).unlink(missing_ok=True)
     parsed = urllib.parse.urlsplit(url)
     asset = re.fullmatch(r'/([^/]+)/([^/]+)/releases/download/([^/]+)/([^/]+)', parsed.path)
     if (os.environ.get('GITHUB_ACTIONS') == 'true' and parsed.scheme == 'https'
